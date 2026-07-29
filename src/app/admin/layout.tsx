@@ -1,0 +1,33 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { requireRole } from "@/features/auth/guard";
+
+export default async function AdminLayout({ children }: { children: ReactNode }) {
+  const session = await requireRole(["operator", "admin"]);
+  return (
+    <section className="admin-shell">
+      <aside className="admin-nav">
+        <div>
+          <span className="admin-kicker">운영 도구</span>
+          <strong>{session.user.name}</strong>
+          <small>{session.user.role === "admin" ? "관리자" : "운영자"}</small>
+        </div>
+        <nav aria-label="운영 메뉴">
+          <Link href="/admin">현황</Link>
+          <Link href="/admin/members">회원 프로필</Link>
+          <Link href="/admin/reviews">검수 대기열</Link>
+          <Link href="/admin/matching">소개 운영</Link>
+          <Link href="/admin/connections">연결 운영</Link>
+          <Link href="/admin/payments">결제 운영</Link>
+          <Link href="/admin/refunds">환불 운영</Link>
+          {session.user.role === "admin" ? (
+            <Link href="/admin/payment-events">결제 이벤트</Link>
+          ) : null}
+          <Link href="/">서비스 홈</Link>
+        </nav>
+      </aside>
+      <div className="admin-content">{children}</div>
+    </section>
+  );
+}

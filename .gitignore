@@ -1,0 +1,31 @@
+# dependencies
+/node_modules
+/.pnpm-store
+
+# Next.js
+/.next
+/out
+
+# test and build artifacts
+/coverage
+/output
+*.tsbuildinfo
+
+# local configuration and secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# operating system and editor files
+.DS_Store
+.idea
+.vscode
+
+# runtime logs
+*.log
+pnpm-debug.log*
+
+# development-only private uploads
+/.private-storage
+/.private-storage-*

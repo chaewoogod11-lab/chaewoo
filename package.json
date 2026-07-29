@@ -1,0 +1,49 @@
+{
+  "name": "matchmaking-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "start": "next start",
+    "build": "next build",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:db:phase4": "RUN_DATABASE_TESTS=true vitest run src/features/connection/repository.database.test.ts",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:check": "drizzle-kit check",
+    "db:studio": "drizzle-kit studio",
+    "proposals:expire": "node --env-file-if-exists=.env.local scripts/expire-proposals.mjs",
+    "connections:expire": "node --env-file-if-exists=.env.local scripts/expire-connections.mjs",
+    "verify:phase4-db": "node --env-file-if-exists=.env.local scripts/verify-phase4-database.mjs",
+    "seed:dev": "node --env-file=.env.local scripts/seed-development.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "dependencies": {
+    "@tosspayments/tosspayments-sdk": "2.7.1",
+    "better-auth": "1.6.25",
+    "drizzle-orm": "0.45.2",
+    "libphonenumber-js": "1.13.9",
+    "next": "16.2.12",
+    "postgres": "3.4.9",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.4",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "drizzle-kit": "0.31.10",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.2.12",
+    "typescript": "6.0.3",
+    "vitest": "4.1.10"
+  }
+}

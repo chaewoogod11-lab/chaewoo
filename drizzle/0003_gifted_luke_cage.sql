@@ -1,0 +1,3 @@
+DROP INDEX "introduction_participant_one_active_unique";--> statement-breakpoint
+ALTER TABLE "introduction_participant" ADD COLUMN "concurrency_override" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "introduction_participant_one_active_unique" ON "introduction_participant" USING btree ("member_profile_id") WHERE "introduction_participant"."active" = true and "introduction_participant"."concurrency_override" = false;
