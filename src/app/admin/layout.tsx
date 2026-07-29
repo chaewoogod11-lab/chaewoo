@@ -21,6 +21,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <Link href="/admin/connections">연결 운영</Link>
           <Link href="/admin/payments">결제 운영</Link>
           <Link href="/admin/refunds">환불 운영</Link>
+          <Link href="/admin/safety">안전 운영</Link>
+          <Link href="/admin/support">지원 요청</Link>
+          <Link href="/admin/operations">운영 작업</Link>
+          {session.user.role === "admin" ? (
+            <Link href="/admin/data">데이터 수명주기</Link>
+          ) : null}
           {session.user.role === "admin" ? (
             <Link href="/admin/payment-events">결제 이벤트</Link>
           ) : null}

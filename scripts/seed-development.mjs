@@ -182,6 +182,12 @@ const photoBytes = Buffer.from(
   "base64",
 );
 const photoChecksum = createHash("sha256").update(photoBytes).digest("hex");
+const evidenceBytes = Buffer.from(
+  "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+);
+const evidenceChecksum = createHash("sha256")
+  .update(evidenceBytes)
+  .digest("hex");
 const photos = members.flatMap((member, memberIndex) =>
   [1, 2, 3].map((position) => {
     const sequence = memberIndex * 3 + position;
@@ -586,6 +592,235 @@ try {
         `;
       }
     }
+
+    const feedbackConnectionId = fixedId("9", 5);
+    const feedbackProposalId = proposals[9].id;
+    const feedbackMembers = [members[8], members[9]];
+    const feedbackCheckpoints = [
+      ["initial_conversation", new Date(now.getTime() - 48 * 3600000)],
+      ["first_meeting", new Date(now.getTime() + 4 * 24 * 3600000)],
+      ["relationship_outcome", new Date(now.getTime() + 18 * 24 * 3600000)],
+    ];
+    let feedbackRequestIndex = 0;
+    for (const member of feedbackMembers) {
+      for (const [checkpoint, dueAt] of feedbackCheckpoints) {
+        feedbackRequestIndex += 1;
+        const requestId = fixedId("f", feedbackRequestIndex);
+        const completed =
+          member === feedbackMembers[0] &&
+          checkpoint === "initial_conversation";
+        await tx`
+          insert into feedback_request (
+            id, connection_id, proposal_id, participant_profile_id, user_id,
+            checkpoint, state, due_at, completed_at, reminder_count,
+            created_at, updated_at
+          ) values (
+            ${requestId}, ${feedbackConnectionId}, ${feedbackProposalId},
+            ${member.profileId}, ${member.id}, ${checkpoint},
+            ${completed ? "completed" : "pending"}, ${dueAt},
+            ${completed ? now : null}, 0, ${acceptedAt}, ${acceptedAt}
+          ) on conflict (id) do update set
+            state = excluded.state, due_at = excluded.due_at,
+            completed_at = excluded.completed_at, updated_at = excluded.updated_at
+        `;
+        await tx`
+          insert into operational_job (
+            id, type, status, dedupe_key, payload, run_after, attempts,
+            max_attempts, created_at, updated_at
+          ) values (
+            ${fixedId("6", 100 + feedbackRequestIndex)}, 'feedback_reminder',
+            'pending', ${`feedback:${requestId}:available`},
+            ${tx.json({ requestId })}, ${dueAt}, 0, 5, ${acceptedAt}, ${acceptedAt}
+          ) on conflict (dedupe_key) do nothing
+        `;
+        if (completed) {
+          const feedbackId = fixedId("5", 101);
+          await tx`
+            insert into introduction_feedback (
+              id, request_id, connection_id, proposal_id,
+              participant_profile_id, user_id, current_revision_number,
+              submitted_at, created_at, updated_at
+            ) values (
+              ${feedbackId}, ${requestId}, ${feedbackConnectionId},
+              ${feedbackProposalId}, ${member.profileId}, ${member.id}, 1,
+              ${now}, ${now}, ${now}
+            ) on conflict (request_id) do nothing
+          `;
+          await tx`
+            insert into feedback_revision (
+              id, feedback_id, revision_number, answers, created_by_user_id,
+              created_at
+            ) values (
+              ${fixedId("5", 102)}, ${feedbackId}, 1,
+              ${tx.json({
+                checkpoint: "initial_conversation",
+                conversationStatus: "conversation_natural",
+                profileMatchRating: 4,
+                operatorReasonRating: 5,
+                nextIntroductionImprovement:
+                  "공통 취미를 조금 더 구체적으로 알려주면 좋겠습니다.",
+              })},
+              ${member.id}, ${now}
+            ) on conflict (feedback_id, revision_number) do nothing
+          `;
+        }
+      }
+    }
+
+    const reportId = fixedId("5", 201);
+    const reportWithoutEvidenceId = fixedId("5", 202);
+    const caseId = fixedId("5", 211);
+    const secondCaseId = fixedId("5", 212);
+    await tx`
+      insert into member_report (
+        id, reporter_user_id, reporter_profile_id, reported_profile_id,
+        proposal_id, connection_id, category, severity, description,
+        occurred_at, contact_ongoing, currently_unsafe, wants_block,
+        wants_support_contact, details, created_at
+      ) values (
+        ${reportId}, ${members[8].id}, ${members[8].profileId},
+        ${members[9].profileId}, ${feedbackProposalId}, ${feedbackConnectionId},
+        'profile_or_photo_mismatch', 'medium',
+        '개발용 가상 신고입니다. 실제 인물이나 실제 사건과 관련이 없으며 사진 인상이 등록 내용과 달랐다는 테스트 설명입니다.',
+        ${now}, false, false, true, false,
+        ${tx.json({ mismatchFields: ["photo"] })}, ${now}
+      ) on conflict (id) do nothing
+    `;
+    await tx`
+      insert into member_report (
+        id, reporter_user_id, reporter_profile_id, reported_profile_id,
+        proposal_id, connection_id, category, severity, description,
+        occurred_at, contact_ongoing, currently_unsafe, wants_block,
+        wants_support_contact, details, created_at
+      ) values (
+        ${reportWithoutEvidenceId}, ${members[9].id}, ${members[9].profileId},
+        ${members[8].profileId}, ${feedbackProposalId}, ${feedbackConnectionId},
+        'no_show', 'medium',
+        '개발용 가상 노쇼 신고입니다. 약속 장소에 상대방이 나타나지 않은 상황을 운영 대기열에서 확인하기 위한 테스트 데이터입니다.',
+        ${now}, false, false, false, true,
+        ${tx.json({
+          meetingDate: "2026-07-27",
+          cancellationNoticeProvided: false,
+          reporterAttemptedContact: true,
+        })}, ${now}
+      ) on conflict (id) do nothing
+    `;
+    await tx`
+      insert into moderation_case (
+        id, report_id, status, severity, created_at, updated_at
+      ) values
+        (${caseId}, ${reportId}, 'under_review', 'medium', ${now}, ${now}),
+        (${secondCaseId}, ${reportWithoutEvidenceId}, 'new', 'medium', ${now}, ${now})
+      on conflict (report_id) do nothing
+    `;
+    await tx`
+      insert into moderation_case_event (
+        id, case_id, actor_user_id, actor_kind, event_type, to_status,
+        member_visible, message, metadata, created_at
+      ) values
+        (
+          ${fixedId("5", 221)}, ${caseId}, ${members[8].id}, 'user',
+          'report_submitted', 'new', true, '신고가 안전하게 접수되었습니다.',
+          ${tx.json({ seeded: true })}, ${now}
+        ),
+        (
+          ${fixedId("5", 222)}, ${secondCaseId}, ${members[9].id}, 'user',
+          'report_submitted', 'new', true, '신고가 안전하게 접수되었습니다.',
+          ${tx.json({ seeded: true })}, ${now}
+        )
+      on conflict (id) do nothing
+    `;
+    const seededEvidenceKey = fixedId("5", 231);
+    await tx`
+      insert into report_evidence (
+        id, report_id, uploader_user_id, storage_key, content_type,
+        byte_size, checksum_sha256, scan_status, sanitized, processed_at,
+        created_at
+      ) values (
+        ${fixedId("5", 232)}, ${reportId}, ${members[8].id},
+        ${seededEvidenceKey}, 'application/pdf', ${evidenceBytes.length},
+        ${evidenceChecksum}, 'not_required', false, ${now}, ${now}
+      ) on conflict (id) do nothing
+    `;
+    await tx`
+      insert into member_block (
+        blocker_profile_id, blocked_profile_id, created_by_user_id,
+        proposal_id, source, source_reference_id, created_at
+      ) values (
+        ${members[8].profileId}, ${members[9].profileId}, ${members[8].id},
+        ${feedbackProposalId}, 'report', ${reportId}, ${now}
+      ) on conflict (blocker_profile_id, blocked_profile_id) do nothing
+    `;
+    await tx`
+      insert into member_sanction (
+        id, target_user_id, target_profile_id, case_id, action, status,
+        reason, starts_at, expires_at, prior_account_status,
+        prior_profile_status, applied_by_user_id, created_at, updated_at
+      ) values (
+        ${fixedId("5", 241)}, ${members[4].id}, ${members[4].profileId}, null,
+        'warning', 'active',
+        '개발 시드에서 운영자 제재 목록과 감사 경계를 확인하기 위한 가상 경고입니다.',
+        ${now}, null, 'active', 'approved', ${admin.id}, ${now}, ${now}
+      ) on conflict (id) do update set
+        status = excluded.status, reason = excluded.reason,
+        updated_at = excluded.updated_at
+    `;
+    const supportId = fixedId("5", 251);
+    await tx`
+      insert into support_request (
+        id, user_id, category, status, subject, created_at, updated_at
+      ) values (
+        ${supportId}, ${members[0].id}, 'privacy_and_deletion',
+        'in_review', '개인정보 보존 기간 문의', ${now}, ${now}
+      ) on conflict (id) do update set
+        status = excluded.status, updated_at = excluded.updated_at
+    `;
+    await tx`
+      insert into support_message (
+        id, request_id, author_user_id, author_role, kind, body, created_at
+      ) values (
+        ${fixedId("5", 252)}, ${supportId}, ${members[0].id}, 'member',
+        'member_message',
+        '계정 삭제를 요청하면 결제와 안전 기록이 얼마나 보존되는지 알고 싶습니다.',
+        ${now}
+      ) on conflict (id) do nothing
+    `;
+    await tx`
+      insert into deletion_request (
+        id, user_id, status, reason, requested_at, eligible_at,
+        created_at, updated_at
+      ) values (
+        ${fixedId("5", 261)}, ${members[3].id}, 'scheduled',
+        '개발 시드의 삭제·보존 수명주기 확인용 요청입니다.', ${now},
+        ${new Date(now.getTime() + 30 * 24 * 3600000)}, ${now}, ${now}
+      ) on conflict (user_id) do update set
+        status = excluded.status, reason = excluded.reason,
+        requested_at = excluded.requested_at, eligible_at = excluded.eligible_at,
+        updated_at = excluded.updated_at
+    `;
+    await tx`
+      insert into data_export_request (
+        id, user_id, status, requested_at, failure_code, created_at, updated_at
+      ) values (
+        ${fixedId("5", 271)}, ${members[1].id}, 'failed', ${now},
+        'SEEDED_RETRY_EXAMPLE', ${now}, ${now}
+      ) on conflict (id) do update set
+        status = excluded.status, failure_code = excluded.failure_code,
+        updated_at = excluded.updated_at
+    `;
+    await tx`
+      insert into operational_job (
+        id, type, status, dedupe_key, payload, run_after, attempts,
+        max_attempts, failure_reason, created_at, updated_at
+      ) values (
+        ${fixedId("5", 281)}, 'payment_event_reconciliation', 'failed',
+        'seed:failed-operation',
+        ${tx.json({ paymentEventId: fixedId("5", 999) })}, ${now}, 2, 5,
+        'SEEDED_RECONCILIATION_REQUIRED', ${now}, ${now}
+      ) on conflict (dedupe_key) do update set
+        status = excluded.status, failure_reason = excluded.failure_reason,
+        updated_at = excluded.updated_at
+    `;
   });
 } finally {
   await sql.end();
@@ -600,6 +835,9 @@ for (const photo of photos) {
     mode: 0o600,
   });
 }
+await writeFile(path.join(storageRoot, fixedId("5", 231)), evidenceBytes, {
+  mode: 0o600,
+});
 
 console.log("Development-only fictional accounts created:");
 console.log(`- Member A: ${members[0].email}`);

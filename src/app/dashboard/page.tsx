@@ -122,6 +122,8 @@ export default async function DashboardPage() {
         <aside className="dashboard-menu">
           <h2>빠른 메뉴</h2>
           <Link href="/introductions">받은 소개</Link>
+          <Link href="/feedback">소개 이후 피드백</Link>
+          <Link href="/support">지원 요청</Link>
           <Link href="/notifications">알림</Link>
           <Link href="/onboarding/review">내 프로필 확인</Link>
           <Link href="/onboarding/photos">사진 관리</Link>

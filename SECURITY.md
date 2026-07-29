@@ -168,3 +168,46 @@ Phases 2–4 do not alter, wrap, bypass, or duplicate this system.
 
 Chat, member browsing, subscriptions, stored payment methods, and AI final
 matching remain out of scope.
+
+## Phase 5 feedback and retaliation prevention
+
+- Feedback requests and revisions are fetched by `user_id`; knowing a UUID is
+  insufficient.
+- The other participant never receives feedback state, answers, or revision
+  history.
+- Staff feedback queries use an explicit allowlist and omit safety reports and
+  unrestricted private answers.
+- Pair blocks affect future server-side eligibility but operator summaries do
+  not reveal the blocking participant.
+
+## Phase 5 safety evidence and moderation
+
+- Allowed formats are JPEG, PNG, and PDF, verified by file signatures.
+- JPEG APP metadata/comments and PNG textual/EXIF/time chunks are removed.
+- Count, per-file, and per-report total limits are enforced server-side.
+- Production can require an HTTPS malware scanner and fails closed when it is
+  missing.
+- Evidence uses randomized private storage keys. Delivery requires an
+  authorized session and short-lived HMAC bound to viewer and evidence ID.
+- Operators triage assigned/unassigned cases. Admin authorization is required
+  for sanctions, reversal, and urgent-case resolution.
+- Suspension deletes database sessions. Sanctions never change financial state
+  or release contact details.
+
+## Phase 5 support, deletion, export, and jobs
+
+- Member support reads filter by owner and exclude `internal_note`.
+- Deletion immediately pauses matching. Active payment/refund cases are
+  escalated, not silently deleted.
+- Lifecycle processing is dry-run by default and rechecks the request under a
+  database lock.
+- Active safety cases and financial connections create retention holds.
+  Financial, safety, contact-access, and audit history is not erased by the
+  generic deletion path.
+- Exports are asynchronous private objects. Download requires the owner session
+  plus a viewer-bound expiring token and uses `private, no-store`.
+- Export payloads omit passwords, tokens, provider secrets, other responses,
+  other feedback, and internal notes.
+- Jobs use row locks with `SKIP LOCKED`, stale-lock recovery, bounded backoff,
+  unique dedupe keys, and dead-letter status. Failure fields contain normalized
+  codes, not provider payloads or secrets.

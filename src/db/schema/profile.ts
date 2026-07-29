@@ -258,7 +258,7 @@ export const auditEvent = pgTable(
     index("audit_event_created_at_idx").on(table.createdAt),
     check(
       "audit_event_target_type_check",
-      sql`${table.targetType} in ('profile', 'account', 'admin_note', 'proposal', 'candidate_exclusion', 'notification', 'connection', 'consent', 'payment', 'payment_event', 'refund', 'contact_access')`,
+      sql`${table.targetType} in ('profile', 'account', 'admin_note', 'proposal', 'candidate_exclusion', 'notification', 'connection', 'consent', 'payment', 'payment_event', 'refund', 'contact_access', 'feedback', 'report', 'moderation_case', 'evidence', 'sanction', 'block', 'support', 'deletion', 'export', 'operational_job', 'lifecycle')`,
     ),
     check(
       "audit_event_actor_check",

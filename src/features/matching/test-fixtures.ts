@@ -125,6 +125,7 @@ export function matchingProfile(
     desiredGender: "man",
     approvedAt: new Date("2026-01-01T00:00:00Z"),
     hasActiveProposal: false,
+    hasActiveSanction: false,
     sections: overrideSections ?? sections,
     photoIds: ["photo-1", "photo-2", "photo-3"],
     ...remainingOverrides,

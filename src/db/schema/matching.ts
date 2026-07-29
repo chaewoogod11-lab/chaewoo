@@ -227,6 +227,14 @@ export const memberBlock = pgTable(
     blockedProfileId: text("blocked_profile_id")
       .notNull()
       .references(() => memberProfile.id, { onDelete: "cascade" }),
+    createdByUserId: text("created_by_user_id").references(() => user.id, {
+      onDelete: "restrict",
+    }),
+    proposalId: text("proposal_id").references(() => introductionProposal.id, {
+      onDelete: "restrict",
+    }),
+    source: text("source").default("legacy").notNull(),
+    sourceReferenceId: text("source_reference_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -238,6 +246,10 @@ export const memberBlock = pgTable(
     check(
       "member_block_distinct_members_check",
       sql`${table.blockerProfileId} <> ${table.blockedProfileId}`,
+    ),
+    check(
+      "member_block_source_check",
+      sql`${table.source} in ('legacy', 'member', 'report', 'staff')`,
     ),
   ],
 );
@@ -300,7 +312,7 @@ export const notification = pgTable(
     index("notification_user_created_idx").on(table.userId, table.createdAt),
     check(
       "notification_type_check",
-      sql`${table.type} in ('introduction_new', 'introduction_expiring', 'introduction_mutual', 'introduction_closed', 'profile_changes_requested', 'contact_consent_required', 'payment_available', 'payment_confirmed', 'connection_completed', 'payment_deadline_approaching', 'connection_payment_closed', 'refund_initiated', 'refund_completed', 'refund_support_required')`,
+      sql`${table.type} in ('introduction_new', 'introduction_expiring', 'introduction_mutual', 'introduction_closed', 'profile_changes_requested', 'contact_consent_required', 'payment_available', 'payment_confirmed', 'connection_completed', 'payment_deadline_approaching', 'connection_payment_closed', 'refund_initiated', 'refund_completed', 'refund_support_required', 'feedback_request_available', 'support_response_available', 'report_information_requested', 'report_status_updated', 'account_sanction', 'data_export_ready', 'deletion_request_received', 'payment_support_update', 'urgent_safety_internal')`,
     ),
   ],
 );

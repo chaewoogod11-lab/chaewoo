@@ -28,12 +28,15 @@ export default async function SettingsPage() {
           </div>
         </dl>
         <div className="settings-links">
+          <Link href="/settings/data-export">내 데이터 내보내기</Link>
+          <Link href="/settings/delete-account">계정 삭제 요청</Link>
           <Link href="/privacy">개인정보 처리 안내</Link>
           <Link href="/terms">이용약관</Link>
         </div>
         <p className="privacy-note">
-          정보 정정, 프로필 삭제 또는 계정 탈퇴는 현재 운영자에게 요청해주세요.
-          삭제 요청은 보존 의무와 안전 기록을 확인한 뒤 처리합니다.
+          계정 삭제를 요청하면 새 매칭은 즉시 중단됩니다. 금융·안전·감사
+          기록은 법적 의무와 분쟁 대응에 필요한 기간 동안 분리 보존될 수
+          있습니다.
         </p>
         <LogoutButton />
       </div>

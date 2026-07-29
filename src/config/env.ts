@@ -32,6 +32,59 @@ const rawServerEnvSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
+  FEEDBACK_FIRST_CHECK_HOURS: z.coerce.number().int().min(1).max(8760).default(72),
+  FEEDBACK_SECOND_CHECK_HOURS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(8760)
+    .default(168),
+  FEEDBACK_FINAL_CHECK_HOURS: z.coerce.number().int().min(1).max(8760).default(504),
+  EVIDENCE_MAX_FILES: z.coerce.number().int().min(1).max(10).default(5),
+  EVIDENCE_MAX_FILE_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .max(20 * 1024 * 1024)
+    .default(10 * 1024 * 1024),
+  EVIDENCE_MAX_TOTAL_BYTES: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .max(50 * 1024 * 1024)
+    .default(20 * 1024 * 1024),
+  EVIDENCE_ACCESS_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(30)
+    .max(900)
+    .default(300),
+  EVIDENCE_SECURITY_PROCESSING_REQUIRED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  EVIDENCE_MALWARE_SCANNER: z.enum(["disabled", "http"]).default("disabled"),
+  EVIDENCE_MALWARE_SCAN_URL: z.string().url().optional(),
+  EVIDENCE_MALWARE_SCAN_SECRET: z.string().min(16).optional(),
+  DATA_DELETION_GRACE_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  DATA_EXPORT_EXPIRY_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  RETENTION_AUTH_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  RETENTION_PROFILE_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  RETENTION_FINANCIAL_DAYS: z.coerce
+    .number()
+    .int()
+    .min(365)
+    .max(3650)
+    .default(1825),
+  RETENTION_SAFETY_DAYS: z.coerce.number().int().min(365).max(3650).default(1095),
+  RETENTION_AUDIT_DAYS: z.coerce.number().int().min(365).max(3650).default(1825),
+  OPERATIONS_MAX_JOBS_PER_RUN: z.coerce.number().int().min(1).max(500).default(100),
+  OPERATIONS_LOCK_TIMEOUT_MINUTES: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(120)
+    .default(15),
 });
 
 export type ServerEnv = z.infer<typeof rawServerEnvSchema> & {
@@ -113,6 +166,40 @@ export function parseServerEnv(
         "Invalid server configuration: production payment configuration",
       );
     }
+
+    if (
+      parsed.data.EVIDENCE_SECURITY_PROCESSING_REQUIRED &&
+      (parsed.data.EVIDENCE_MALWARE_SCANNER !== "http" ||
+        !parsed.data.EVIDENCE_MALWARE_SCAN_URL ||
+        !isHttpsUrl(parsed.data.EVIDENCE_MALWARE_SCAN_URL) ||
+        !parsed.data.EVIDENCE_MALWARE_SCAN_SECRET)
+    ) {
+      throw new Error(
+        "Invalid server configuration: mandatory evidence processing",
+      );
+    }
+  }
+
+  if (
+    !(
+      parsed.data.FEEDBACK_FIRST_CHECK_HOURS <
+        parsed.data.FEEDBACK_SECOND_CHECK_HOURS &&
+      parsed.data.FEEDBACK_SECOND_CHECK_HOURS <
+        parsed.data.FEEDBACK_FINAL_CHECK_HOURS
+    )
+  ) {
+    throw new Error(
+      "Invalid server configuration: feedback checkpoints must be increasing",
+    );
+  }
+
+  if (
+    parsed.data.EVIDENCE_MAX_FILE_BYTES >
+    parsed.data.EVIDENCE_MAX_TOTAL_BYTES
+  ) {
+    throw new Error(
+      "Invalid server configuration: evidence file limit exceeds total limit",
+    );
   }
 
   return {

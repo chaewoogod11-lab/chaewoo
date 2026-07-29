@@ -11,9 +11,10 @@
     "start": "next start",
     "build": "next build",
     "lint": "eslint .",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "node scripts/clean-generated-next-types.mjs && next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:db:phase4": "RUN_DATABASE_TESTS=true vitest run src/features/connection/repository.database.test.ts",
+    "test:db:phase4": "RUN_DATABASE_TESTS=true node --env-file-if-exists=.env.local ./node_modules/vitest/vitest.mjs run src/features/connection/repository.database.test.ts",
+    "test:db:phase5": "RUN_PHASE5_DATABASE_TESTS=true node --env-file-if-exists=.env.local ./node_modules/vitest/vitest.mjs run src/features/phase5/phase5.database.test.ts",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -21,6 +22,8 @@
     "db:studio": "drizzle-kit studio",
     "proposals:expire": "node --env-file-if-exists=.env.local scripts/expire-proposals.mjs",
     "connections:expire": "node --env-file-if-exists=.env.local scripts/expire-connections.mjs",
+    "operations:run": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/run-operations.ts",
+    "data:lifecycle": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/data-lifecycle.ts",
     "verify:phase4-db": "node --env-file-if-exists=.env.local scripts/verify-phase4-database.mjs",
     "seed:dev": "node --env-file=.env.local scripts/seed-development.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
@@ -34,6 +37,7 @@
     "postgres": "3.4.9",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "server-only": "0.0.1",
     "zod": "4.4.3"
   },
   "devDependencies": {
@@ -44,6 +48,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.2.12",
     "typescript": "6.0.3",
+    "tsx": "4.20.6",
     "vitest": "4.1.10"
   }
 }

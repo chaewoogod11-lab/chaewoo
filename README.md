@@ -119,3 +119,55 @@ payments.
 - `pnpm verify:phase4-db`
 
 See [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md), and [`SECURITY.md`](./SECURITY.md) for the enforced boundaries.
+
+## Phase 5: feedback, safety, support, and data governance
+
+Phase 5 adds three private feedback checkpoints after a connection completes,
+member-initiated pair blocking, structured safety reports, protected image/PDF
+evidence, a staff moderation queue, admin-only sanctions, member support
+requests, protected JSON data exports, and an explicit deletion/retention
+lifecycle.
+
+Feedback is never shown to the other participant. A reported member cannot read
+the report, evidence, or reporter identity through member routes. Operators can
+triage assigned/unassigned cases; only admins can apply or reverse account
+sanctions. Evidence remains in private storage and is delivered through
+viewer-bound, short-lived authorization.
+
+Run the bounded, idempotent operational worker:
+
+```sh
+pnpm operations:run
+```
+
+Preview deletion and retention work without changing data:
+
+```sh
+pnpm data:lifecycle
+```
+
+Apply eligible anonymization only after reviewing the dry run:
+
+```sh
+pnpm data:lifecycle -- --apply
+```
+
+Production apply additionally requires
+`DATA_LIFECYCLE_APPLY_CONFIRMATION=I_UNDERSTAND_THIS_ANONYMIZES_DATA`.
+Financial, refund, contact-access, safety, and audit records are retained rather
+than erased when protected by policy.
+
+Phase 5 database verification:
+
+```sh
+pnpm db:migrate
+pnpm seed:dev
+pnpm test:db:phase5
+```
+
+See [`PHASE5_VERIFICATION.md`](./PHASE5_VERIFICATION.md) for routes, security
+boundaries, and verified results.
+
+The Phase 4 payment/refund text and Phase 5 safety, deletion, evidence, support,
+and retention text are implementation drafts. Korean counsel must review them
+before real payments or a public launch.

@@ -246,3 +246,43 @@ Split only when a measured constraint requires it:
 3. Move future matching calculations to a worker while retaining human approval.
 4. Add a read replica for operator analytics.
 5. Add Redis only if measured session or rate-limit load justifies it.
+
+## Phase 5 architecture
+
+Phase 5 remains inside the existing Next.js modular monolith and does not
+replace Better Auth, PostgreSQL sessions, private storage, proposal snapshots,
+or payment state machines.
+
+- `feedback`: schedules 3/7/21-day checkpoints after the second verified
+  payment. Member responses are revisioned and private; staff receives only an
+  allowlisted operational projection.
+- `safety`: owns reports, evidence sanitization/scanning, moderation cases,
+  pair blocks, and sanctions. Reports and case events are append-only.
+- `support`: separates member-visible messages from `internal_note` records at
+  repository query boundaries.
+- `lifecycle`: pauses matching immediately on deletion request, creates
+  protected asynchronous exports, and performs dry-run-first anonymization.
+- `operations`: claims bounded jobs with `FOR UPDATE SKIP LOCKED`, a lock
+  timeout, retry backoff, dedupe keys, and a dead-letter state.
+
+Operational jobs are database records, not best-effort timers. The single
+`pnpm operations:run` command covers feedback reminders, proposal and payment
+expiration, refund reconciliation, notification delivery attempts, sanction
+expiry, lifecycle scans, and export generation. External notification and
+malware-scanning failures do not mutate the underlying payment, connection, or
+report state.
+
+### Phase 5 race and privacy boundaries
+
+- Checkpoint requests have a unique connection/profile/checkpoint key.
+- Feedback submissions lock the request row; revisions are insert-only.
+- Block pairs have a canonical primary key and are checked by matching
+  eligibility on the server.
+- Evidence IDs alone are insufficient; access requires session authorization
+  and a viewer-bound expiring signature.
+- Sanction expiry and reversal restore prior account/profile state only when no
+  other active matching-blocking sanction exists.
+- Deletion apply rechecks the request under lock and refuses destructive
+  processing while an active safety case or financial connection exists.
+- Export payload construction allowlists the current member’s data and excludes
+  other responses, other feedback, staff notes, passwords, and provider secrets.

@@ -169,4 +169,24 @@ describe("bilateral matching eligibility", () => {
       ).reasons,
     ).not.toContain("PAIR_PREVIOUSLY_INTRODUCED");
   });
+
+  it("excludes members with an active safety sanction", () => {
+    const { a, b } = pair();
+    expect(
+      evaluatePairEligibility(
+        { ...a, hasActiveSanction: true },
+        b,
+        context,
+        "2026-07-28",
+      ).reasons,
+    ).toContain("ACTIVE_SANCTION_A");
+    expect(
+      evaluatePairEligibility(
+        a,
+        { ...b, hasActiveSanction: true },
+        context,
+        "2026-07-28",
+      ).reasons,
+    ).toContain("ACTIVE_SANCTION_B");
+  });
 });

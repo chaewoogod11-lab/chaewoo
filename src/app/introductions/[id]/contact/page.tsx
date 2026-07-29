@@ -9,6 +9,7 @@ import { getServerEnv } from "@/config/env";
 import { requireRole } from "@/features/auth/guard";
 import { buildContactRequestMetadata } from "@/features/connection/contact";
 import { getOwnContact } from "@/features/connection/repository";
+import { blockIntroductionPairAction } from "@/features/safety/actions";
 
 export const metadata: Metadata = { title: "연락처 확인" };
 
@@ -59,6 +60,19 @@ export default async function ContactRevealPage({
           </p>
         </div>
         <ContactCopyButton phoneNumber={contact.phoneNumber} />
+        <div className="settings-links">
+          <Link href={`/introductions/${proposalId}/safety/report`}>
+            안전 문제 신고
+          </Link>
+          <Link href="/feedback">소개 이후 피드백</Link>
+          <Link href="/support/new">지원 요청</Link>
+        </div>
+        <form action={blockIntroductionPairAction}>
+          <input name="proposalId" type="hidden" value={proposalId} />
+          <button className="button button-secondary" type="submit">
+            앞으로 다시 소개받지 않기
+          </button>
+        </form>
         <Link className="button button-secondary" href="/introductions">
           받은 소개로 돌아가기
         </Link>

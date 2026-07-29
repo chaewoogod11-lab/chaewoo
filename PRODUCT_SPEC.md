@@ -906,3 +906,22 @@ only admins may request an exceptional reasoned refund.
 Payment/refund/contact wording remains a draft requiring Korean legal review
 before real money is accepted. Phase 4 still excludes chat, public/member
 browsing, swipe UI, subscriptions, stored payment methods, and native apps.
+
+## Phase 5 implementation clarification (2026-07-29)
+
+Phase 5 preserves the operator-curated introduction and fully-paid contact
+release model. Feedback is scheduled at configurable 72/168/504-hour
+checkpoints from verified connection completion, is revisioned, and remains
+private from the other participant.
+
+Safety reports are immutable submissions with a separate moderation state
+machine. Pair blocks are private and affect future server-side eligibility.
+Images are metadata-sanitized; PDFs and all evidence remain in private storage
+behind short-lived viewer-bound access. Production evidence upload fails closed
+when security processing is required but no scanner is configured.
+
+Deletion is a staged anonymization workflow, not immediate erasure of records
+that must be preserved for payment, refund, safety, contact-access, dispute, or
+audit purposes. The lifecycle command is dry-run by default. Retention periods,
+safety language, evidence policy, sanctions, and deletion copy require Korean
+legal and privacy review before public launch.

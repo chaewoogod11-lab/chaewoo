@@ -7,6 +7,7 @@ import {
   asc,
   desc,
   eq,
+  inArray,
   isNotNull,
   lt,
   ne,
@@ -27,6 +28,7 @@ import {
   introductionSnapshotPhoto,
   memberBlock,
   memberProfile,
+  memberSanction,
   notification,
   notificationOutbox,
   profilePhoto,
@@ -122,7 +124,7 @@ export async function loadMatchingProfile(
   if (!revision || revision.state !== "submitted") {
     throw new Error("APPROVED_REVISION_NOT_FOUND");
   }
-  const [sections, photoRows, activeRows] = await Promise.all([
+  const [sections, photoRows, activeRows, activeSanctions] = await Promise.all([
     executor
       .select({
         section: profileSection.section,
@@ -145,6 +147,22 @@ export async function loadMatchingProfile(
         ),
       )
       .limit(1),
+    executor
+      .select({ id: memberSanction.id })
+      .from(memberSanction)
+      .where(
+        and(
+          eq(memberSanction.targetProfileId, profileId),
+          eq(memberSanction.status, "active"),
+          inArray(memberSanction.action, [
+            "matching_pause",
+            "temporary_suspension",
+            "permanent_ban",
+            "profile_changes_required",
+          ]),
+        ),
+      )
+      .limit(1),
   ]);
 
   return {
@@ -163,6 +181,7 @@ export async function loadMatchingProfile(
     desiredGender: row.member.desiredGender as MatchingProfile["desiredGender"],
     approvedAt: row.profile.approvedAt,
     hasActiveProposal: activeRows.length > 0,
+    hasActiveSanction: activeSanctions.length > 0,
     sections: parseSections(sections),
     photoIds: photoRows.map((photo) => photo.photoId),
   };
@@ -245,6 +264,7 @@ export async function listCandidatePool(filters: CandidateFilters) {
   const profiles: MatchingProfile[] = [];
   for (const row of rows) {
     const profile = await loadMatchingProfile(db, row.id);
+    if (profile.hasActiveSanction) continue;
     const age = ageOnDate(profile.birthDate, currentDateInKorea());
     const query = filters.query?.toLowerCase();
     if (

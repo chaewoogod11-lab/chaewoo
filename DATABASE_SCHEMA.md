@@ -250,3 +250,36 @@ or card data.
 
 No table represents chat, stored cards, subscriptions, installments, recurring
 billing, public contact pages, an AI final match, or member browsing.
+
+## Phase 5 schema
+
+Migration `0005_common_iron_lad.sql` is forward-only and leaves migrations
+0000–0004 unchanged.
+
+| Table | Purpose | Key protections |
+| --- | --- | --- |
+| `feedback_request` | Three checkpoints per connection participant | Unique connection/profile/checkpoint |
+| `introduction_feedback` | Current feedback revision pointer | One feedback per request |
+| `feedback_revision` | Immutable answer history | Unique revision; append-only trigger |
+| `member_report` | Immutable original safety report | Reporter/subject separation; append-only trigger |
+| `report_evidence` | Private evidence metadata and storage key | MIME, size, checksum, scan constraints |
+| `moderation_case` | Staff case state and assignment | One case per report |
+| `moderation_case_event` | Case timeline and member-visible requests | Append-only trigger |
+| `evidence_access_ledger` | Reporter/staff evidence access | Append-only, no evidence content |
+| `member_sanction` | Admin actions and restoration state | Active action partial unique index |
+| `support_request` | Member support workflow | Owner and queue indexes |
+| `support_message` | Member/staff messages and internal notes | Append-only; kind constrained |
+| `deletion_request` | Grace-period deletion workflow | One request per user |
+| `data_lifecycle_event` | Retention/anonymization ledger | Append-only |
+| `data_export_request` | Protected JSON export | Random storage key; expiring download |
+| `operational_job` | Retryable scheduled work | Dedupe, lock, bounded attempts |
+
+`member_block` additionally records the creator, proposal, source, and optional
+source reference. Normal operator projections canonicalize the pair and do not
+reveal which participant initiated the block.
+
+Deletion is not a cascade over financial or safety data. Eligible accounts are
+anonymized, Better Auth sessions/accounts are removed, profile payloads are
+redacted, and private profile-photo objects are deleted. Payment/refund records,
+contact-access ledgers, protected safety records, and audit events remain
+referentially intact. Retention periods require Korean legal review.

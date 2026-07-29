@@ -36,6 +36,7 @@ import {
   user,
 } from "@/db/schema";
 import type { AppRole } from "@/features/auth/guard";
+import { scheduleFeedbackRequestsInTransaction } from "@/features/feedback/scheduler";
 import { isStaffRole } from "@/features/profile/policy";
 import { getMatchingConfig } from "@/features/matching/config";
 
@@ -1129,6 +1130,11 @@ async function finalizeVerifiedPayment(
       dedupeKey: `connection:${lockedConnection.id}:own-payment-confirmed:${lockedObligation.userId}`,
     });
     if (next === "fully_paid") {
+      await scheduleFeedbackRequestsInTransaction(tx, {
+        connectionId: lockedConnection.id,
+        proposalId: lockedObligation.proposalId,
+        releasedAt: now,
+      });
       await notifyConnectionParticipants(tx, {
         connectionId: lockedConnection.id,
         proposalId: lockedObligation.proposalId,

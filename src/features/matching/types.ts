@@ -24,6 +24,7 @@ export type MatchingProfile = {
   desiredGender: "woman" | "man" | "all";
   approvedAt: Date | null;
   hasActiveProposal: boolean;
+  hasActiveSanction: boolean;
   sections: ProfileSectionPayloads;
   photoIds: string[];
 };
@@ -44,6 +45,8 @@ export type EligibilityReason =
   | "PROFILE_NOT_APPROVED_B"
   | "ACTIVE_PROPOSAL_A"
   | "ACTIVE_PROPOSAL_B"
+  | "ACTIVE_SANCTION_A"
+  | "ACTIVE_SANCTION_B"
   | "PAIR_BLOCKED"
   | "PAIR_PREVIOUSLY_INTRODUCED"
   | "GENDER_MISMATCH_A_TO_B"

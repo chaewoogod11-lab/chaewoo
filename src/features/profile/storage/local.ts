@@ -68,5 +68,20 @@ function isNotFound(error: unknown): error is NodeJS.ErrnoException {
 function detectStoredContentType(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xd8) return "image/jpeg";
   if (bytes[0] === 0x89 && bytes[1] === 0x50) return "image/png";
+  if (
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46
+  ) {
+    return "application/pdf";
+  }
+  if (
+    bytes[0] === 0x7b ||
+    bytes[0] === 0x5b ||
+    (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf)
+  ) {
+    return "application/json";
+  }
   return "image/webp";
 }

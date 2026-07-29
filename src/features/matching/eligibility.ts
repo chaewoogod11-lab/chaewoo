@@ -84,6 +84,8 @@ export function evaluatePairEligibility(
   if (b.profileStatus !== "approved") reasons.push("PROFILE_NOT_APPROVED_B");
   if (a.hasActiveProposal) reasons.push("ACTIVE_PROPOSAL_A");
   if (b.hasActiveProposal) reasons.push("ACTIVE_PROPOSAL_B");
+  if (a.hasActiveSanction) reasons.push("ACTIVE_SANCTION_A");
+  if (b.hasActiveSanction) reasons.push("ACTIVE_SANCTION_B");
   if (context.blocked) reasons.push("PAIR_BLOCKED");
   if (context.previouslyIntroduced && !context.repeatOverride) {
     reasons.push("PAIR_PREVIOUSLY_INTRODUCED");
@@ -182,6 +184,8 @@ export const eligibilityRuleLabels: Record<EligibilityReason, string> = {
   PROFILE_NOT_APPROVED_B: "후보 프로필이 승인 상태가 아닙니다.",
   ACTIVE_PROPOSAL_A: "기준 회원에게 진행 중인 소개가 있습니다.",
   ACTIVE_PROPOSAL_B: "후보에게 진행 중인 소개가 있습니다.",
+  ACTIVE_SANCTION_A: "기준 회원에게 활성 이용 제한이 있습니다.",
+  ACTIVE_SANCTION_B: "후보에게 활성 이용 제한이 있습니다.",
   PAIR_BLOCKED: "두 회원 사이에 차단 기록이 있습니다.",
   PAIR_PREVIOUSLY_INTRODUCED: "이미 소개한 조합입니다.",
   GENDER_MISMATCH_A_TO_B: "기준 회원의 성별 선호와 맞지 않습니다.",
