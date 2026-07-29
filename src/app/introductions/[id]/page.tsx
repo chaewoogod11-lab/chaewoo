@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { MemberSnapshot } from "@/components/matching/member-snapshot";
 import { getServerEnv } from "@/config/env";
+import { recordAnalyticsEventSafely } from "@/features/analytics/repository";
 import { requireRole } from "@/features/auth/guard";
 import { respondToProposalAction } from "@/features/matching/actions";
 import { getMatchingConfig } from "@/features/matching/config";
@@ -29,6 +30,12 @@ export default async function IntroductionDetailPage({
   await expireDueProposals();
   const proposal = await getOwnProposal(session.user.id, proposalId);
   if (!proposal) notFound();
+  await recordAnalyticsEventSafely({
+    eventName: "introduction_viewed",
+    userId: session.user.id,
+    route: `/introductions/${proposalId}`,
+    properties: { proposalId },
+  });
   if (proposal.status !== "sent" || proposal.ownResponse !== "pending") {
     return (
       <main className="introductions-shell">

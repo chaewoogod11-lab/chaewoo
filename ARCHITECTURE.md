@@ -286,3 +286,26 @@ report state.
   processing while an active safety case or financial connection exists.
 - Export payload construction allowlists the current member’s data and excludes
   other responses, other feedback, staff notes, passwords, and provider secrets.
+## Phase 6: founder configuration and demo operations
+
+Phase 6 keeps the Next.js modular monolith and existing security domains. A
+typed product configuration layer separates adjustable founder policy from hard
+security invariants. `src/config/env.ts` validates environment boundaries,
+`src/config/product.ts` assembles server policy, and
+`src/config/product-policy.ts` contains documented matching rules and weights.
+
+The demo domain is not an authentication bypass. `/dev/*` requires an explicit
+development flag, loopback PostgreSQL, and an exact approved demo database;
+review and analytics readers additionally require the admin role. Demo logins use
+ordinary Better Auth credentials and all application authorization still runs.
+
+Phase 6 adds three normalized support tables:
+
+- `founder_review_item` for independent development review notes
+- `analytics_event` for an allowlisted, privacy-minimized funnel
+- `demo_otp_delivery` for short-lived fictional OTP display using only the phone
+  suffix
+
+Product-state tables remain separate from review notes and analytics. Analytics
+failure is non-blocking. Operational health reads aggregate counts only and does
+not change state.

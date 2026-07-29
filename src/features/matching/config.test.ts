@@ -17,6 +17,8 @@ describe("matching configuration", () => {
       PROPOSAL_EXPIRY_HOURS: 72,
       PROPOSAL_PHOTO_URL_TTL_SECONDS: 300,
       PROPOSAL_EXTERNAL_NOTIFICATIONS_ENABLED: false,
+      EXTERNAL_NOTIFICATIONS_ENABLED: false,
+      MATCHING_SHARED_INTEREST_WEIGHT: 5,
     });
   });
 
@@ -29,4 +31,3 @@ describe("matching configuration", () => {
     ).toThrow("Invalid matching configuration");
   });
 });
-

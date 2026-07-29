@@ -13,6 +13,46 @@ export default async function OperationsPage() {
     <>
       <header className="admin-heading"><div><p className="eyebrow">운영 자동화</p><h1>예약 작업과 실패 대기열</h1></div></header>
       <div className="admin-stat-grid">
+        <article>
+          <span>DB 연결</span>
+          <strong>{dashboard.health.connected ? "정상" : "확인 필요"}</strong>
+        </article>
+        <article>
+          <span>진행 중 소개</span>
+          <strong>{dashboard.health.openProposals}</strong>
+        </article>
+        <article>
+          <span>진행 중 연결</span>
+          <strong>{dashboard.health.openConnections}</strong>
+        </article>
+        <article>
+          <span>환불 확인</span>
+          <strong>{dashboard.health.refundAttention}</strong>
+        </article>
+        <article>
+          <span>결제 이벤트 확인</span>
+          <strong>{dashboard.health.paymentEventAttention}</strong>
+        </article>
+        <article>
+          <span>안전 검토</span>
+          <strong>{dashboard.health.safetyAttention}</strong>
+        </article>
+        <article>
+          <span>내보내기 확인</span>
+          <strong>{dashboard.health.exportAttention}</strong>
+        </article>
+        <article>
+          <span>삭제 요청</span>
+          <strong>{dashboard.health.deletionAttention}</strong>
+        </article>
+        <article>
+          <span>알림 전달 확인</span>
+          <strong>{dashboard.health.notificationAttention}</strong>
+        </article>
+        <article>
+          <span>감사 이벤트</span>
+          <strong>{dashboard.health.auditEvents}</strong>
+        </article>
         {Object.entries(dashboard.counts).map(([status, count]) => (
           <article key={status}><span>{status}</span><strong>{count}</strong></article>
         ))}

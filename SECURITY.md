@@ -211,3 +211,27 @@ matching remain out of scope.
 - Jobs use row locks with `SKIP LOCKED`, stale-lock recovery, bounded backoff,
   unique dedupe keys, and dead-letter status. Failure fields contain normalized
   codes, not provider payloads or secrets.
+## Phase 6 demo and configuration boundaries
+
+- Demo mode fails closed unless `APP_ENV=development`, `NODE_ENV` is
+  non-production, PostgreSQL uses a loopback host, and the actual database name
+  exactly matches an approved `matchmaking_demo*` value.
+- `demo:reset` additionally requires a database-specific confirmation and never
+  accepts production, staging, remote or name-mismatched targets.
+- `/dev/demo`, `/dev/review`, `/dev/analytics` and development OTP/fake-payment
+  controls return unavailable outside the safe demo boundary. Review/export and
+  analytics readers require an authenticated admin.
+- Demo login uses normal Better Auth and database-backed sessions. There is no
+  impersonation endpoint or role bypass.
+- External OTP, Toss, external notifications, production evidence processing,
+  export, deletion and evidence upload are explicit feature gates that fail
+  closed.
+- The fake payment provider is forbidden in production and requires explicit
+  development/test enablement.
+- Analytics accepts only an event/property allowlist and rejects contact
+  information, names, free text, answers, photos, evidence, report descriptions,
+  URLs and secrets.
+- Founder review notes are a development aid and are stored separately from
+  member product state.
+- Non-production environment badges and fake-payment wording prevent accidental
+  confusion with real service behavior.

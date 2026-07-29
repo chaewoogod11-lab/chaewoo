@@ -18,6 +18,7 @@ import {
 import { currentDateInKorea, ageOnDate } from "@/features/auth/validation";
 import { ensureConnectionForMutualProposal } from "@/features/connection/repository";
 import { db } from "@/db/client";
+import { getProductConfig } from "@/config/product";
 import {
   adminNote,
   auditEvent,
@@ -62,8 +63,8 @@ import type {
   PairContext,
 } from "./types";
 import {
-  draftProposalSchema,
-  memberFacingReasonSchema,
+  createDraftProposalSchema,
+  createMemberFacingReasonSchema,
 } from "./validation";
 
 type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -363,6 +364,12 @@ export async function listEligibleCandidates(baseProfileId: string) {
     if (exclusion.length > 0) continue;
     const compatibility = calculateCompatibility(base, candidate, context);
     if (!compatibility.eligible) continue;
+    if (
+      compatibility.mutualMinimum <
+      getProductConfig().matching.candidateMinimumScore
+    ) {
+      continue;
+    }
     results.push({
       candidate,
       compatibility,
@@ -440,7 +447,8 @@ async function createInAppNotification(
   },
 ): Promise<void> {
   const externalEnabled =
-    getMatchingConfig().PROPOSAL_EXTERNAL_NOTIFICATIONS_ENABLED;
+    getMatchingConfig().PROPOSAL_EXTERNAL_NOTIFICATIONS_ENABLED &&
+    getMatchingConfig().EXTERNAL_NOTIFICATIONS_ENABLED;
   await tx
     .insert(notification)
     .values({
@@ -513,7 +521,10 @@ export async function createDraftProposal(input: {
   repeatOverrideReason: string;
 }): Promise<string> {
   if (!isStaffRole(input.actorRole)) throw new Error("ADMIN_FORBIDDEN");
-  const parsed = draftProposalSchema.parse(input);
+  const product = getProductConfig();
+  const parsed = createDraftProposalSchema(
+    product.introduction.minimumMemberReasonLength,
+  ).parse(input);
   const repeatOverride =
     input.actorRole === "admin" && parsed.repeatOverrideReason.length >= 10;
   const [a, b, context] = await Promise.all([
@@ -600,8 +611,11 @@ export async function updateDraftProposal(input: {
   internalNotes: string;
 }): Promise<void> {
   if (!isStaffRole(input.actorRole)) throw new Error("ADMIN_FORBIDDEN");
-  memberFacingReasonSchema.parse(input.memberAReason);
-  memberFacingReasonSchema.parse(input.memberBReason);
+  const reasonSchema = createMemberFacingReasonSchema(
+    getProductConfig().introduction.minimumMemberReasonLength,
+  );
+  reasonSchema.parse(input.memberAReason);
+  reasonSchema.parse(input.memberBReason);
   await db.transaction(async (tx) => {
     const proposal = await tx.query.introductionProposal.findFirst({
       where: eq(introductionProposal.id, input.proposalId),
@@ -640,8 +654,11 @@ export async function setProposalReady(input: {
       where: eq(introductionProposal.id, input.proposalId),
     });
     if (!proposal) throw new Error("PROPOSAL_NOT_FOUND");
-    memberFacingReasonSchema.parse(proposal.memberAReason);
-    memberFacingReasonSchema.parse(proposal.memberBReason);
+    const reasonSchema = createMemberFacingReasonSchema(
+      getProductConfig().introduction.minimumMemberReasonLength,
+    );
+    reasonSchema.parse(proposal.memberAReason);
+    reasonSchema.parse(proposal.memberBReason);
     const status = markReady(proposal.status as ProposalStatus);
     await tx
       .update(introductionProposal)
@@ -697,14 +714,26 @@ export async function sendProposal(input: {
     if (!eligibility.eligible) {
       throw new Error(`PAIR_NOT_ELIGIBLE:${eligibility.reasons.join(",")}`);
     }
-    if (a.photoIds.length !== 3 || b.photoIds.length !== 3) {
+    const proposalPhotoCount =
+      getProductConfig().introduction.photoCount;
+    if (
+      a.photoIds.length < proposalPhotoCount ||
+      b.photoIds.length < proposalPhotoCount
+    ) {
       throw new Error("PROPOSAL_PHOTOS_INCOMPLETE");
     }
 
     const ageA = ageOnDate(a.birthDate, currentDateInKorea());
     const ageB = ageOnDate(b.birthDate, currentDateInKorea());
-    const snapshotForA = buildLimitedSnapshot(b, ageB);
-    const snapshotForB = buildLimitedSnapshot(a, ageA);
+    const display = getProductConfig().profile.displayFields;
+    const disclosure = {
+      occupation: display.school || display.company,
+      religion: display.religion,
+      height: display.height,
+      military: display.military,
+    };
+    const snapshotForA = buildLimitedSnapshot(b, ageB, disclosure);
+    const snapshotForB = buildLimitedSnapshot(a, ageA, disclosure);
     await tx.insert(introductionSnapshot).values([
       {
         proposalId: proposal.id,
@@ -722,13 +751,13 @@ export async function sendProposal(input: {
       },
     ]);
     await tx.insert(introductionSnapshotPhoto).values([
-      ...b.photoIds.map((photoId, index) => ({
+      ...b.photoIds.slice(0, proposalPhotoCount).map((photoId, index) => ({
         proposalId: proposal.id,
         recipientProfileId: a.profileId,
         photoId,
         position: index + 1,
       })),
-      ...a.photoIds.map((photoId, index) => ({
+      ...a.photoIds.slice(0, proposalPhotoCount).map((photoId, index) => ({
         proposalId: proposal.id,
         recipientProfileId: b.profileId,
         photoId,

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { getProductConfig } from "@/config/product";
 import { requireRole } from "@/features/auth/guard";
 import { requestDataExportAction } from "@/features/lifecycle/actions";
 import { listOwnDataExports } from "@/features/lifecycle/repository";
@@ -8,6 +9,7 @@ export const metadata: Metadata = { title: "내 데이터 내보내기" };
 
 export default async function DataExportPage() {
   const session = await requireRole(["member"]);
+  const enabled = getProductConfig().features.dataExport;
   const exports = await listOwnDataExports(session.user.id);
   return (
     <section className="dashboard">
@@ -17,6 +19,12 @@ export default async function DataExportPage() {
         비동기로 안전한 JSON 파일을 만듭니다. 상대 회원의 비공개 응답,
         피드백, 운영 메모는 포함하지 않습니다.
       </p>
+      {!enabled ? (
+        <div className="form-message" role="status">
+          데이터 내보내기 기능은 현재 운영 준비 중입니다. 기존 요청 기록은
+          그대로 보존됩니다.
+        </div>
+      ) : (
       <form action={requestDataExportAction} className="settings-card">
         <label className="field">
           <span>확인 문구: 내 데이터 내보내기</span>
@@ -31,6 +39,7 @@ export default async function DataExportPage() {
           내보내기 요청
         </button>
       </form>
+      )}
       <div className="audit-list">
         {exports.map((item) => (
           <article key={item.id}>

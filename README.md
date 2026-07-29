@@ -171,3 +171,37 @@ boundaries, and verified results.
 The Phase 4 payment/refund text and Phase 5 safety, deletion, evidence, support,
 and retention text are implementation drafts. Korean counsel must review them
 before real payments or a public launch.
+## Founder demo (Phase 6)
+
+Phase 6 adds centralized typed product configuration, an isolated fictional-data
+demo workflow, founder review notes, privacy-minimized funnel analytics, and
+operations health summaries without weakening Phases 1–5.
+
+```bash
+docker compose up -d postgres
+# First run only:
+docker exec matchmaking-mvp-postgres-1 createdb -U postgres matchmaking_demo
+cp .env.example .env.local
+# Configure .env.local for matchmaking_demo and explicit development demo flags.
+DEMO_RESET_CONFIRMATION=RESET_MATCHMAKING_DEMO pnpm demo:reset
+pnpm demo:status
+pnpm demo:verify
+pnpm dev
+```
+
+Open `http://localhost:3000/dev/demo`. See
+`FOUNDER_DEMO_GUIDE.md`, `PRODUCT_CONFIGURATION.md`, and
+`PHASE6_VERIFICATION.md`. `.env.local`, private storage, generated founder
+feedback, exports, evidence and PostgreSQL data directories are ignored.
+
+Useful checks:
+
+```bash
+pnpm check
+pnpm db:check
+pnpm test:db:phase4
+pnpm test:db:phase5
+pnpm operations:run
+pnpm founder-feedback:export
+pnpm build
+```

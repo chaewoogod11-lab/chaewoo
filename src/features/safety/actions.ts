@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireRole } from "@/features/auth/guard";
+import { requireEnabledFeature } from "@/config/product";
 
 import {
   addModerationCaseNote,
@@ -165,6 +166,7 @@ export async function validateReportId(value: string) {
 }
 
 export async function uploadReportEvidenceAction(formData: FormData) {
+  requireEnabledFeature("safetyEvidenceUpload");
   const session = await requireRole(["member"]);
   const reportId = z
     .string()

@@ -71,6 +71,17 @@ export async function deliverOtpSms(
 export async function sendOtpSms(payload: SmsPayload): Promise<void> {
   const env = getServerEnv();
 
+  if (!env.PHONE_OTP_EXTERNAL_DELIVERY_ENABLED) {
+    if (env.DEMO_MODE_ENABLED) {
+      const { recordDemoOtpDelivery } = await import(
+        "@/features/demo/repository"
+      );
+      await recordDemoOtpDelivery(payload);
+      return;
+    }
+    throw new Error("OTP_EXTERNAL_DELIVERY_DISABLED");
+  }
+
   await deliverOtpSms(payload, {
     nodeEnv: env.NODE_ENV,
     url: env.SMS_WEBHOOK_URL,

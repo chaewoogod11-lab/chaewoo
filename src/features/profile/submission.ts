@@ -1,10 +1,6 @@
 import { isAtLeastMinimumAge } from "@/features/auth/validation";
 
-import {
-  PROFILE_SECTIONS,
-  REQUIRED_PROFILE_PHOTOS,
-  type ProfileSectionName,
-} from "./constants";
+import { PROFILE_SECTIONS, REQUIRED_PROFILE_PHOTOS, type ProfileSectionName } from "./constants";
 import { profileSectionSchemas } from "./validation";
 
 export type SubmissionSnapshot = {
@@ -28,14 +24,28 @@ export type SubmissionReadiness =
 export function validateSubmissionReadiness(
   snapshot: SubmissionSnapshot,
   onDate?: string,
+  policy: {
+    requiredPhotoCount?: number;
+    minimumMemberAge?: number;
+    introductionMinLength?: number;
+    introductionMaxLength?: number;
+  } = {},
 ): SubmissionReadiness {
   const reasons: Exclude<SubmissionReadiness, { ready: true }>["reasons"] = [];
+  const requiredPhotoCount =
+    policy.requiredPhotoCount ?? REQUIRED_PROFILE_PHOTOS;
 
-  if (!isAtLeastMinimumAge(snapshot.birthDate, onDate)) {
+  if (
+    !isAtLeastMinimumAge(
+      snapshot.birthDate,
+      onDate,
+      policy.minimumMemberAge,
+    )
+  ) {
     reasons.push("UNDERAGE");
   }
 
-  if (snapshot.photoCount !== REQUIRED_PROFILE_PHOTOS) {
+  if (snapshot.photoCount !== requiredPhotoCount) {
     reasons.push("MISSING_PHOTOS");
   }
 
@@ -48,6 +58,19 @@ export function validateSubmissionReadiness(
 
     if (!profileSectionSchemas[section].safeParse(payload).success) {
       reasons.push(`INVALID_SECTION:${section}`);
+      continue;
+    }
+    if (section === "introduction") {
+      const introduction = (payload as { introduction?: unknown }).introduction;
+      if (
+        typeof introduction !== "string" ||
+        introduction.trim().length <
+          (policy.introductionMinLength ?? 80) ||
+        introduction.trim().length >
+          (policy.introductionMaxLength ?? 1000)
+      ) {
+        reasons.push(`INVALID_SECTION:${section}`);
+      }
     }
   }
 

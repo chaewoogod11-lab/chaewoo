@@ -925,3 +925,11 @@ that must be preserved for payment, refund, safety, contact-access, dispute, or
 audit purposes. The lifecycle command is dry-run by default. Retention periods,
 safety language, evidence policy, sanctions, and deletion copy require Korean
 legal and privacy review before public launch.
+## Phase 6 implementation clarification
+
+Phase 6 centralizes adjustable founder policy without making security or privacy
+invariants configurable. Sent introduction snapshots, bilateral response
+privacy, one-active-proposal enforcement, verified-payment contact release,
+audit/financial retention, private storage, and role authorization remain hard
+server-side rules. The founder demo is limited to an explicitly approved local
+fictional database and cannot run in staging or production.

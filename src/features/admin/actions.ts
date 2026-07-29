@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { requireRole } from "@/features/auth/guard";
+import { recordAnalyticsEventSafely } from "@/features/analytics/repository";
 import {
   createStaffNote,
   pauseProfileAsStaff,
@@ -36,11 +37,19 @@ export async function reviewProfileAction(formData: FormData) {
     const profileId = stringValue(formData, "profileId");
     redirect(detailPath(profileId, "invalid-review"));
   }
-  await recordStaffReview({
+  const result = await recordStaffReview({
     actorUserId: session.user.id,
     actorRole: session.user.role,
     ...parsed.data,
   });
+  if (result.nextStatus === "approved") {
+    await recordAnalyticsEventSafely({
+      eventName: "profile_approved",
+      userId: result.profileUserId,
+      route: `/admin/members/${parsed.data.profileId}`,
+      properties: { role: session.user.role },
+    });
+  }
   redirect(detailPath(parsed.data.profileId, "reviewed"));
 }
 

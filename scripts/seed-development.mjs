@@ -46,6 +46,90 @@ const admin = {
   email: "admin@example.invalid",
   role: "admin",
 };
+const demoStateMembers = [
+  {
+    id: fixedId("a", 101),
+    accountId: fixedId("b", 101),
+    name: "가상 신규 회원",
+    email: "demo-new@example.invalid",
+    role: "member",
+    birthDate: "1997-03-12",
+    gender: "woman",
+    desiredGender: "man",
+    accountStatus: "active",
+    profileState: "none",
+  },
+  {
+    id: fixedId("a", 102),
+    accountId: fixedId("b", 102),
+    profileId: fixedId("c", 102),
+    revisionId: fixedId("d", 102),
+    name: "가상 작성 중 회원",
+    email: "demo-partial@example.invalid",
+    role: "member",
+    birthDate: "1994-08-21",
+    gender: "man",
+    desiredGender: "woman",
+    accountStatus: "active",
+    profileState: "draft",
+  },
+  {
+    id: fixedId("a", 103),
+    accountId: fixedId("b", 103),
+    profileId: fixedId("c", 103),
+    revisionId: fixedId("d", 103),
+    name: "가상 제출 회원",
+    email: "demo-submitted@example.invalid",
+    role: "member",
+    birthDate: "1993-05-18",
+    gender: "woman",
+    desiredGender: "man",
+    accountStatus: "active",
+    profileState: "submitted",
+  },
+  {
+    id: fixedId("a", 104),
+    accountId: fixedId("b", 104),
+    profileId: fixedId("c", 104),
+    revisionId: fixedId("d", 104),
+    name: "가상 수정 요청 회원",
+    email: "demo-changes@example.invalid",
+    role: "member",
+    birthDate: "1992-11-04",
+    gender: "man",
+    desiredGender: "woman",
+    accountStatus: "active",
+    profileState: "changes_requested",
+  },
+  {
+    id: fixedId("a", 105),
+    accountId: fixedId("b", 105),
+    profileId: fixedId("c", 105),
+    revisionId: fixedId("d", 105),
+    name: "가상 검토 중 회원",
+    email: "demo-review@example.invalid",
+    role: "member",
+    birthDate: "1996-01-28",
+    gender: "woman",
+    desiredGender: "man",
+    accountStatus: "active",
+    profileState: "under_review",
+  },
+  {
+    id: fixedId("a", 106),
+    accountId: fixedId("b", 106),
+    profileId: fixedId("c", 106),
+    revisionId: fixedId("d", 106),
+    name: "가상 정지 회원",
+    email: "demo-suspended@example.invalid",
+    role: "member",
+    birthDate: "1990-09-09",
+    gender: "man",
+    desiredGender: "woman",
+    accountStatus: "suspended",
+    profileState: "approved",
+  },
+];
 const memberNames = [
   "가상 회원 A",
   "가상 회원 B",
@@ -71,7 +155,7 @@ const members = memberNames.map((name, index) => ({
   birthDate: `${1991 + (index % 7)}-0${(index % 8) + 1}-15`,
   profileStatus: index === 3 ? "paused" : "approved",
 }));
-const accounts = [...members, operator, admin];
+const accounts = [...members, ...demoStateMembers, operator, admin];
 
 function sectionsFor(member, index) {
   const region = index % 3 === 0 ? "서울 마포구" : index % 3 === 1 ? "서울 성동구" : "경기 수원시";
@@ -280,12 +364,12 @@ try {
           ${member?.gender ?? "woman"}, ${member?.desiredGender ?? "all"},
           '서울', '예시 조직', '예시 직무', true, ${acceptedAt}, true,
           ${acceptedAt}, '2026-07-27', true, ${acceptedAt}, '2026-07-27',
-          false, ${account.role}, 'active', ${acceptedAt}, ${acceptedAt}
+          false, ${account.role}, ${account.accountStatus ?? "active"}, ${acceptedAt}, ${acceptedAt}
         )
         on conflict (id) do update set
           name = excluded.name, email = excluded.email,
           phone_number = excluded.phone_number, phone_number_verified = true,
-          role = excluded.role, account_status = 'active',
+          role = excluded.role, account_status = excluded.account_status,
           birth_date = excluded.birth_date, gender = excluded.gender,
           desired_gender = excluded.desired_gender, updated_at = excluded.updated_at
       `;
@@ -349,6 +433,85 @@ try {
           ${operator.id}, 'approved', '', '개발용 가상 프로필 승인', ${acceptedAt}
         ) on conflict (id) do nothing
       `;
+    }
+
+    const templateSections = sectionsFor(members[0], 0);
+    for (const [index, member] of demoStateMembers.entries()) {
+      if (member.profileState === "none") continue;
+      const submitted = member.profileState !== "draft";
+      const reviewed = ["changes_requested", "under_review", "approved"].includes(
+        member.profileState,
+      );
+      const approved = member.profileState === "approved";
+      await tx`
+        insert into member_profile (
+          id, user_id, status, active_revision_number, completion_percent,
+          submitted_at, reviewed_at, approved_at, created_at, updated_at
+        ) values (
+          ${member.profileId}, ${member.id}, ${member.profileState}, 1,
+          ${member.profileState === "draft" ? 15 : 100},
+          ${submitted ? acceptedAt : null}, ${reviewed ? acceptedAt : null},
+          ${approved ? acceptedAt : null}, ${acceptedAt}, ${acceptedAt}
+        )
+        on conflict (id) do update set
+          status = excluded.status,
+          completion_percent = excluded.completion_percent,
+          submitted_at = excluded.submitted_at,
+          reviewed_at = excluded.reviewed_at,
+          approved_at = excluded.approved_at,
+          updated_at = excluded.updated_at
+      `;
+      await tx`
+        insert into profile_revision (
+          id, profile_id, revision_number, state, submitted_at, created_at, updated_at
+        ) values (
+          ${member.revisionId}, ${member.profileId}, 1,
+          ${submitted ? "submitted" : "draft"},
+          ${submitted ? acceptedAt : null}, ${acceptedAt}, ${acceptedAt}
+        )
+        on conflict (id) do update set
+          state = excluded.state, submitted_at = excluded.submitted_at,
+          updated_at = excluded.updated_at
+      `;
+      const sections =
+        member.profileState === "draft"
+          ? [["basic", templateSections.basic]]
+          : Object.entries(templateSections);
+      for (const [section, payload] of sections) {
+        await tx`
+          insert into profile_section (
+            revision_id, section, visibility, payload, is_complete,
+            created_at, updated_at
+          ) values (
+            ${member.revisionId}, ${section},
+            ${section === "basic" || section === "introduction"
+              ? "candidate_preview"
+              : "operator_private"},
+            ${tx.json(payload)}, 1, ${acceptedAt}, ${acceptedAt}
+          )
+          on conflict (revision_id, section) do update set
+            payload = excluded.payload, is_complete = 1,
+            updated_at = excluded.updated_at
+        `;
+      }
+      if (reviewed) {
+        await tx`
+          insert into profile_review (
+            id, profile_id, revision_id, reviewer_id, decision,
+            member_message, internal_reason, created_at
+          ) values (
+            ${fixedId("e", 100 + index)}, ${member.profileId},
+            ${member.revisionId}, ${operator.id},
+            ${member.profileState === "approved"
+              ? "approved"
+              : member.profileState},
+            ${member.profileState === "changes_requested"
+              ? "소개문에서 본인의 생활 모습을 조금 더 구체적으로 적어주세요."
+              : ""},
+            '개발용 상태 확인을 위한 가상 검토 기록', ${acceptedAt}
+          ) on conflict (id) do nothing
+        `;
+      }
     }
 
     for (const photo of photos) {

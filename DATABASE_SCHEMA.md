@@ -283,3 +283,19 @@ anonymized, Better Auth sessions/accounts are removed, profile payloads are
 redacted, and private profile-photo objects are deleted. Payment/refund records,
 contact-access ledgers, protected safety records, and audit events remain
 referentially intact. Retention periods require Korean legal review.
+## Migration 0006: founder review and minimal analytics
+
+`0006_good_forgotten_one.sql` is forward-only and adds:
+
+- `founder_review_item`: route, role, fictional scenario, category, observation,
+  desired change, priority, screenshot reference, workflow status and admin
+  author. Database checks constrain categories, roles, priorities and statuses.
+- `analytics_event`: allowlisted event name, optional user foreign key, route,
+  scalar allowlisted properties and timestamps. It contains no questionnaire
+  answers, contact values, evidence or report descriptions.
+- `demo_otp_delivery`: development-only OTP code, last four phone digits,
+  purpose and expiry. The full verified number is not duplicated.
+
+Indexes support event time queries, review queues, and recent OTP display. Demo
+tables do not alter proposal snapshots, payment obligations, contact ledgers,
+audit events or financial history.

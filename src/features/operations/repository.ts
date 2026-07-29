@@ -413,11 +413,38 @@ export async function runOperationalJobs(input?: {
 }
 
 export async function getOperationalDashboard() {
-  const jobs = await db
-    .select()
-    .from(operationalJob)
-    .orderBy(desc(operationalJob.createdAt))
-    .limit(300);
+  const [jobs, summaryResult] = await Promise.all([
+    db
+      .select()
+      .from(operationalJob)
+      .orderBy(desc(operationalJob.createdAt))
+      .limit(300),
+    db.execute(sql`
+      select
+        current_database() as database_name,
+        (select count(*)::int from introduction_proposal
+          where status in ('draft', 'ready', 'sent')) as open_proposals,
+        (select count(*)::int from introduction_connection
+          where status not in ('contact_revealed', 'refunded', 'cancelled')) as open_connections,
+        (select count(*)::int from refund_request
+          where status in ('requested', 'processing', 'failed')) as refund_attention,
+        (select count(*)::int from payment_event
+          where status in ('received', 'failed')) as payment_event_attention,
+        (select count(*)::int from moderation_case
+          where status not in ('resolved', 'closed')) as safety_attention,
+        (select count(*)::int from data_export_request
+          where status in ('queued', 'processing', 'failed')) as export_attention,
+        (select count(*)::int from deletion_request
+          where status in ('requested', 'scheduled', 'processing')) as deletion_attention,
+        (select count(*)::int from notification_outbox
+          where status in ('pending', 'failed')) as notification_attention,
+        (select count(*)::int from audit_event) as audit_events
+    `),
+  ]);
+  const summaryRows = [...summaryResult] as unknown as Array<
+    Record<string, string | number>
+  >;
+  const summary = summaryRows[0] ?? {};
   const counts = Object.fromEntries(
     ["pending", "running", "succeeded", "failed", "dead"].map((status) => [
       status,
@@ -430,6 +457,19 @@ export async function getOperationalDashboard() {
     failedJobs: jobs.filter((job) =>
       ["failed", "dead"].includes(job.status),
     ),
+    health: {
+      database: String(summary.database_name ?? "unknown"),
+      connected: Boolean(summary.database_name),
+      openProposals: Number(summary.open_proposals ?? 0),
+      openConnections: Number(summary.open_connections ?? 0),
+      refundAttention: Number(summary.refund_attention ?? 0),
+      paymentEventAttention: Number(summary.payment_event_attention ?? 0),
+      safetyAttention: Number(summary.safety_attention ?? 0),
+      exportAttention: Number(summary.export_attention ?? 0),
+      deletionAttention: Number(summary.deletion_attention ?? 0),
+      notificationAttention: Number(summary.notification_attention ?? 0),
+      auditEvents: Number(summary.audit_events ?? 0),
+    },
   };
 }
 

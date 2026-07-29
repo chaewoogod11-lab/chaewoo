@@ -141,7 +141,7 @@ export const preferencesSchema = z
   });
 
 export const introductionSchema = z.object({
-  introduction: requiredLongText("소개문", 80, 1000),
+  introduction: requiredLongText("소개문", 40, 2000),
   mainFocus: requiredLongText("요즘 가장 많은 시간을 쓰는 일"),
   memorableExperience: requiredLongText("최근 기억에 남은 경험"),
   wantToDoTogether: requiredLongText("함께 해보고 싶은 일"),

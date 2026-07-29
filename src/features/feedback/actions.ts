@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireRole } from "@/features/auth/guard";
+import { recordAnalyticsEventSafely } from "@/features/analytics/repository";
 
 import { skipOwnFeedback, submitOwnFeedback } from "./repository";
 import {
@@ -54,6 +55,12 @@ export async function submitFeedbackAction(formData: FormData) {
     actorUserId: session.user.id,
     requestId,
     answers,
+  });
+  await recordAnalyticsEventSafely({
+    eventName: "feedback_submitted",
+    userId: session.user.id,
+    route: "/feedback",
+    properties: { checkpoint },
   });
   redirect("/feedback?result=saved");
 }

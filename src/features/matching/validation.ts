@@ -20,12 +20,16 @@ function sentenceCount(value: string): number {
     .filter((part) => part.length >= 10).length;
 }
 
-export const memberFacingReasonSchema = z
-  .string()
-  .trim()
-  .min(120, "소개 이유는 구체적으로 120자 이상 작성해주세요.")
-  .max(2000)
-  .superRefine((value, context) => {
+export function createMemberFacingReasonSchema(minimumLength = 120) {
+  return z
+    .string()
+    .trim()
+    .min(
+      minimumLength,
+      `소개 이유는 구체적으로 ${minimumLength}자 이상 작성해주세요.`,
+    )
+    .max(2000)
+    .superRefine((value, context) => {
     if (sentenceCount(value) < 3) {
       context.addIssue({
         code: "custom",
@@ -44,19 +48,24 @@ export const memberFacingReasonSchema = z
         message: "내부 메모나 점수 표현은 회원 안내에 포함할 수 없습니다.",
       });
     }
-  });
+    });
+}
 
-export const draftProposalSchema = z
-  .object({
+export const memberFacingReasonSchema = createMemberFacingReasonSchema();
+
+export function createDraftProposalSchema(minimumReasonLength = 120) {
+  const reasonSchema = createMemberFacingReasonSchema(minimumReasonLength);
+  return z
+    .object({
     memberAProfileId: z.string().uuid(),
     memberBProfileId: z.string().uuid(),
     internalRationale: z.string().trim().min(20).max(3000),
-    memberAReason: memberFacingReasonSchema,
-    memberBReason: memberFacingReasonSchema,
+      memberAReason: reasonSchema,
+      memberBReason: reasonSchema,
     internalNotes: z.string().trim().max(3000),
     repeatOverrideReason: z.string().trim().max(1000),
-  })
-  .superRefine((value, context) => {
+    })
+    .superRefine((value, context) => {
     if (value.memberAProfileId === value.memberBProfileId) {
       context.addIssue({
         code: "custom",
@@ -75,7 +84,10 @@ export const draftProposalSchema = z
         message: "내부 판단을 회원 안내에 그대로 복사할 수 없습니다.",
       });
     }
-  });
+    });
+}
+
+export const draftProposalSchema = createDraftProposalSchema();
 
 export const proposalResponseSchema = z.object({
   proposalId: z.string().uuid(),

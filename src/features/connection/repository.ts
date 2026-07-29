@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm";
 
 import { getServerEnv } from "@/config/env";
+import { getProductConfig } from "@/config/product";
 import { db } from "@/db/client";
 import {
   auditEvent,
@@ -585,7 +586,7 @@ export async function recordOwnContactConsent(input: {
         currency: "KRW",
         amount: config.feeKrw,
         proposalId: input.proposalId,
-        productDescription: "서비스명 소개 연결 이용권",
+        productDescription: `${getProductConfig().branding.serviceName} 소개 성사 비용`,
         paymentDeadline: deadline,
       })),
     );

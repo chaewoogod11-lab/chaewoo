@@ -137,7 +137,10 @@ export type LimitedIntroductionSnapshot = {
   displayName: string;
   age: number;
   activityRegion: string;
-  occupationDisplay: string;
+  occupationDisplay?: string;
+  religion?: string;
+  heightCm?: number;
+  military?: string;
   introduction: string;
   lifestyleHighlights: string[];
   relationshipHighlights: string[];

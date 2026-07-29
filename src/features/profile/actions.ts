@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireRole } from "@/features/auth/guard";
+import { getProductConfig } from "@/config/product";
+import { recordAnalyticsEventSafely } from "@/features/analytics/repository";
 
 import type { ProfileSectionName } from "./constants";
 import {
@@ -180,6 +182,12 @@ async function saveSection(
 
   try {
     await saveOwnProfileSection(session.user.id, section, parsed.data);
+    await recordAnalyticsEventSafely({
+      eventName: "onboarding_step_completed",
+      userId: session.user.id,
+      route: `/onboarding/${section}`,
+      properties: { section },
+    });
   } catch (error) {
     if (
       error instanceof Error &&
@@ -222,6 +230,12 @@ export async function submitProfileAction() {
   const session = await requireRole(["member"]);
   try {
     await submitOwnProfile(session.user.id);
+    await recordAnalyticsEventSafely({
+      eventName: "profile_submitted",
+      userId: session.user.id,
+      route: "/onboarding/review",
+      properties: {},
+    });
   } catch (error) {
     if (
       error instanceof Error &&
@@ -229,7 +243,9 @@ export async function submitProfileAction() {
     ) {
       redirect(
         "/onboarding/review?error=" +
-          encodeURIComponent("모든 항목과 사진 3장을 확인해주세요."),
+          encodeURIComponent(
+            `모든 항목과 사진 ${getProductConfig().profile.requiredPhotoCount}장을 확인해주세요.`,
+          ),
       );
     }
     throw error;

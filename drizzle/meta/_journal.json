@@ -43,6 +43,13 @@
       "when": 1785316920235,
       "tag": "0005_common_iron_lad",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1785323998962,
+      "tag": "0006_good_forgotten_one",
+      "breakpoints": true
     }
   ]
 }

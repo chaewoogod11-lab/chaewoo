@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { getProductConfig } from "@/config/product";
 import { getCurrentSession } from "@/features/auth/guard";
 import {
   getOwnReadyExport,
@@ -11,6 +12,9 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!getProductConfig().features.dataExport) {
+    return new NextResponse(null, { status: 404 });
+  }
   const session = await getCurrentSession();
   if (
     !session ||

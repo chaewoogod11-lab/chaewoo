@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { TrackedCta } from "@/components/analytics/tracked-cta";
+import { getProductConfig } from "@/config/product";
 
 const steps = [
   {
@@ -33,35 +34,35 @@ const faqs = [
   ],
   [
     "어떤 정보를 받지 않나요?",
-    "초기 버전에서는 이전 연애 횟수나 성생활처럼 과도하게 민감한 정보는 묻지 않습니다. 결제나 연락처 교환 기능도 아직 제공하지 않습니다.",
+    "이전 연애 횟수나 성생활처럼 과도하게 민감한 정보는 묻지 않습니다. 연락처는 두 분이 모두 소개와 공개에 동의하고 각자의 결제가 서버에서 확인된 뒤에만 서로에게 공개합니다.",
   ],
 ] as const;
 
 export default function HomePage() {
+  const product = getProductConfig();
   return (
     <>
       <section className="landing-hero">
         <div className="hero-badge">찾는 일보다, 소개할 이유에 집중합니다</div>
         <h1>
-          프로필을 등록해두세요.
-          <br />
-          소개는 저희가 할게요.
+          {product.branding.mainHeadline}
         </h1>
-        <p>
-          성향, 생활 방식, 연애관을 충분히 검토해 잘 어울릴 것 같은
-          사람이 나타났을 때 그 이유와 함께 알려드립니다.
-        </p>
+        <p>{product.branding.supportingHeadline}</p>
         <div className="hero-actions">
-          <Link className="button button-primary" href="/signup">
-            무료로 프로필 등록하기
-          </Link>
+          <TrackedCta
+            className="button button-primary"
+            placement="hero"
+          >
+            {product.branding.primaryCta}
+          </TrackedCta>
           <a className="button button-secondary" href="#how-it-works">
             어떻게 다른지 보기
           </a>
         </div>
         <p className="hero-note">
-          회원가입과 프로필 등록은 무료입니다. 현재 단계에서는 결제 기능을
-          제공하지 않습니다.
+          회원가입과 프로필 등록은 무료입니다. 두 분 모두 소개를 원하고
+          연락처 공개에 동의한 뒤에만 각자 {product.branding.feeDisplayText}을
+          결제합니다.
         </p>
       </section>
 
@@ -164,9 +165,9 @@ export default function HomePage() {
           잘 어울릴 것 같은 사람이 나타나면, 왜 두 분을 소개하는지 먼저
           설명하겠습니다.
         </p>
-        <Link className="button button-primary" href="/signup">
-          무료로 프로필 등록하기
-        </Link>
+        <TrackedCta className="button button-primary" placement="footer">
+          {product.branding.primaryCta}
+        </TrackedCta>
       </section>
     </>
   );

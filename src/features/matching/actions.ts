@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireRole } from "@/features/auth/guard";
+import { getProductConfig } from "@/config/product";
+import { recordAnalyticsEventSafely } from "@/features/analytics/repository";
 
 import {
   cancelProposalAsStaff,
@@ -18,7 +20,7 @@ import {
 } from "./repository";
 import {
   candidateExclusionSchema,
-  draftProposalSchema,
+  createDraftProposalSchema,
   proposalCancellationSchema,
   proposalResetSchema,
   proposalResponseSchema,
@@ -35,7 +37,10 @@ function proposalPath(proposalId: string, result: string): string {
 
 export async function createDraftProposalAction(formData: FormData) {
   const session = await requireRole(["operator", "admin"]);
-  const parsed = draftProposalSchema.safeParse({
+  const proposalSchema = createDraftProposalSchema(
+    getProductConfig().introduction.minimumMemberReasonLength,
+  );
+  const parsed = proposalSchema.safeParse({
     memberAProfileId: stringValue(formData, "memberAProfileId"),
     memberBProfileId: stringValue(formData, "memberBProfileId"),
     internalRationale: stringValue(formData, "internalRationale"),
@@ -60,7 +65,9 @@ export async function createDraftProposalAction(formData: FormData) {
 export async function updateDraftProposalAction(formData: FormData) {
   const session = await requireRole(["operator", "admin"]);
   const proposalId = z.string().uuid().parse(stringValue(formData, "proposalId"));
-  const parsed = draftProposalSchema
+  const parsed = createDraftProposalSchema(
+    getProductConfig().introduction.minimumMemberReasonLength,
+  )
     .omit({
       memberAProfileId: true,
       memberBProfileId: true,
@@ -156,6 +163,15 @@ export async function respondToProposalAction(formData: FormData) {
   await respondToProposal({
     actorUserId: session.user.id,
     ...parsed,
+  });
+  await recordAnalyticsEventSafely({
+    eventName:
+      parsed.response === "accepted"
+        ? "introduction_accepted"
+        : "introduction_declined",
+    userId: session.user.id,
+    route: `/introductions/${parsed.proposalId}`,
+    properties: { proposalId: parsed.proposalId },
   });
   redirect(`/introductions/${parsed.proposalId}/result`);
 }

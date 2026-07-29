@@ -133,7 +133,10 @@ export function PaymentLauncher({
       {payment && fakeProvider ? (
         <div className="fake-payment-controls">
           <strong>개발 전용 결제 시나리오</strong>
-          <p>이 조작부는 운영 환경에서 초기화되지 않습니다.</p>
+          <p>
+            개발용 가상 결제입니다. 실제 금액은 청구되지 않습니다. 이
+            조작부는 운영 환경에서 초기화되지 않습니다.
+          </p>
           <div className="decision-actions">
             {fakeScenarios.map((scenario) => (
               <button

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
+import { getProductConfig } from "@/config/product";
 import { PaymentLauncher } from "@/components/connection/payment-launcher";
 import { requireRole } from "@/features/auth/guard";
 import { getConnectionConfig } from "@/features/connection/config";
@@ -38,6 +39,7 @@ export default async function IntroductionPaymentPage({
     notFound();
   }
   const config = getConnectionConfig();
+  const product = getProductConfig();
 
   return (
     <main className="result-shell">
@@ -72,10 +74,17 @@ export default async function IntroductionPaymentPage({
         </div>
         {connection.stage === "payment_available" &&
         connection.ownPayment.canPay ? (
-          <PaymentLauncher
-            fakeProvider={config.provider === "fake"}
-            proposalId={proposalId}
-          />
+          config.provider === "fake" && !product.features.founderDemo ? (
+            <p className="form-message" role="status">
+              결제 기능은 현재 준비 중입니다. 개발용 가상 결제는 명시적인
+              창업자 데모 모드에서만 사용할 수 있습니다.
+            </p>
+          ) : (
+            <PaymentLauncher
+              fakeProvider={config.provider === "fake"}
+              proposalId={proposalId}
+            />
+          )
         ) : (
           <p className="form-message form-message-success">
             회원님의 결제가 완료되었습니다. 연결 절차가 아직 완료되지

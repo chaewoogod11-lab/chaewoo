@@ -17,11 +17,14 @@ import {
   TERMS_VERSION,
 } from "@/config/constants";
 import { getServerEnv } from "@/config/env";
+import { getProductConfig } from "@/config/product";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
 import { user as userTable } from "@/db/schema";
 import { sendOtpSms } from "@/features/auth/sms";
 import {
+  currentDateInKorea,
+  isAtLeastMinimumAge,
   normalizeKoreanMobileNumber,
   registrationSchema,
 } from "@/features/auth/validation";
@@ -170,6 +173,26 @@ export const auth = betterAuth({
       const parsed = registrationSchema.safeParse(context.body);
       if (!parsed.success) {
         invalidRegistration(parsed.error.issues[0]?.message);
+      }
+      const profileConfig = getProductConfig().profile;
+      const minimumAge = profileConfig.minimumMemberAge;
+      if (
+        !isAtLeastMinimumAge(
+          parsed.data.birthDate,
+          currentDateInKorea(),
+          minimumAge,
+        )
+      ) {
+        invalidRegistration(`만 ${minimumAge}세 이상만 가입할 수 있습니다.`);
+      }
+      if (
+        !profileConfig.activityRegions.some(
+          (region) =>
+            parsed.data.activityRegion === region ||
+            parsed.data.activityRegion.startsWith(`${region} `),
+        )
+      ) {
+        invalidRegistration("현재 운영 지역을 선택해주세요.");
       }
 
       return {

@@ -6,6 +6,8 @@ import {
   StepActions,
   TextField,
 } from "@/components/profile/onboarding-ui";
+import { getProductConfig } from "@/config/product";
+import { RELATIONSHIP_GOAL_LABELS } from "@/config/product-policy";
 import { requireRole } from "@/features/auth/guard";
 import { saveBasicAction } from "@/features/profile/actions";
 import { getOwnSectionPayload } from "@/features/profile/repository";
@@ -18,6 +20,7 @@ export default async function BasicProfilePage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const session = await requireRole(["member"]);
+  const product = getProductConfig();
   const initial = await getOwnSectionPayload(session.user.id, "basic");
   const { error } = await searchParams;
 
@@ -32,7 +35,12 @@ export default async function BasicProfilePage({
         <div className="field-grid">
           <TextField initial={initial.nickname} label="닉네임" maxLength={20} name="nickname" />
           <TextField initial={initial.heightCm} label="키(cm)" max={230} min={120} name="heightCm" type="number" />
-          <TextField initial={initial.region} label="거주 및 활동 지역" name="region" />
+          <TextField
+            help={`현재 운영 지역: ${product.profile.activityRegions.join(", ")}`}
+            initial={initial.region}
+            label="거주 및 활동 지역"
+            name="region"
+          />
           <TextField initial={initial.occupationOrSchool} label="직업 또는 학교" name="occupationOrSchool" />
           <TextField initial={initial.field} label="전공 또는 업무 분야" name="field" />
           <SelectField
@@ -79,12 +87,9 @@ export default async function BasicProfilePage({
             initial={initial.relationshipGoal}
             label="현재 연애 목적"
             name="relationshipGoal"
-            options={[
-              ["serious", "진지한 연애를 하고 싶어요"],
-              ["slow_serious", "좋은 사람을 천천히 알아가고 싶어요"],
-              ["not_casual", "명확하지 않지만 가벼운 만남은 원하지 않아요"],
-              ["marriage_minded", "결혼까지 생각할 수 있는 관계를 찾고 있어요"],
-            ]}
+            options={product.profile.relationshipGoals.map(
+              (goal) => [goal, RELATIONSHIP_GOAL_LABELS[goal]] as const,
+            )}
           />
         </div>
         <StepActions />

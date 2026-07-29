@@ -8,7 +8,13 @@ type Photo = {
   position: number;
 };
 
-export function PhotoManager({ initialPhotos }: { initialPhotos: Photo[] }) {
+export function PhotoManager({
+  initialPhotos,
+  requiredPhotoCount,
+}: {
+  initialPhotos: Photo[];
+  requiredPhotoCount: number;
+}) {
   const router = useRouter();
   const [photos, setPhotos] = useState(initialPhotos);
   const [message, setMessage] = useState<string>();
@@ -29,7 +35,7 @@ export function PhotoManager({ initialPhotos }: { initialPhotos: Photo[] }) {
       if (!response.ok) {
         setMessage(
           response.status === 409
-            ? "사진은 정확히 3장까지 등록할 수 있어요."
+            ? `사진은 정확히 ${requiredPhotoCount}장까지 등록할 수 있어요.`
             : "JPEG, PNG, WebP 형식의 5MB 이하 사진인지 확인해주세요.",
         );
         return;
@@ -103,7 +109,7 @@ export function PhotoManager({ initialPhotos }: { initialPhotos: Photo[] }) {
   return (
     <div className="photo-manager">
       <div className="photo-grid">
-        {[0, 1, 2].map((slot) => {
+        {Array.from({ length: requiredPhotoCount }, (_, slot) => slot).map((slot) => {
           const photo = photos[slot];
           return photo ? (
             <article className="photo-card" key={photo.id}>
@@ -116,7 +122,11 @@ export function PhotoManager({ initialPhotos }: { initialPhotos: Photo[] }) {
               <div className="photo-controls">
                 <button
                   aria-label="앞으로 이동"
-                  disabled={busy || slot === 0 || photos.length !== 3}
+                  disabled={
+                    busy ||
+                    slot === 0 ||
+                    photos.length !== requiredPhotoCount
+                  }
                   onClick={() => move(photo.id, -1)}
                   type="button"
                 >
@@ -126,7 +136,9 @@ export function PhotoManager({ initialPhotos }: { initialPhotos: Photo[] }) {
                 <button
                   aria-label="뒤로 이동"
                   disabled={
-                    busy || slot === photos.length - 1 || photos.length !== 3
+                    busy ||
+                    slot === photos.length - 1 ||
+                    photos.length !== requiredPhotoCount
                   }
                   onClick={() => move(photo.id, 1)}
                   type="button"

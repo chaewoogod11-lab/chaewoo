@@ -1,5 +1,13 @@
 import type { LimitedIntroductionSnapshot } from "@/db/schema";
 
+const militaryLabels: Record<string, string> = {
+  not_applicable: "해당 없음",
+  completed: "군필",
+  exempt: "면제",
+  serving: "복무 중",
+  prefer_not_to_say: "응답하지 않음",
+};
+
 export function MemberSnapshot({
   snapshot,
   reason,
@@ -21,7 +29,19 @@ export function MemberSnapshot({
         <div>
           <p className="eyebrow">회원님께 이분을 소개하고 싶어요</p>
           <h1>{snapshot.displayName} · {snapshot.age}세</h1>
-          <p>{snapshot.activityRegion} · {snapshot.occupationDisplay}</p>
+          <p>
+            {[
+              snapshot.activityRegion,
+              snapshot.occupationDisplay,
+              snapshot.religion,
+              snapshot.heightCm ? `${snapshot.heightCm}cm` : undefined,
+              snapshot.military
+                ? militaryLabels[snapshot.military] ?? snapshot.military
+                : undefined,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
         </div>
       </div>
       <section className="introduction-reason">

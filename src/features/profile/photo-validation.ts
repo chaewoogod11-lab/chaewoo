@@ -86,6 +86,9 @@ export function validateProfilePhoto(input: {
   };
 }
 
-export function hasRequiredPhotos(photoCount: number): boolean {
-  return photoCount === REQUIRED_PROFILE_PHOTOS;
+export function hasRequiredPhotos(
+  photoCount: number,
+  requiredPhotoCount = REQUIRED_PROFILE_PHOTOS,
+): boolean {
+  return photoCount === requiredPhotoCount;
 }

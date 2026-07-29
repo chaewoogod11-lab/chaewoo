@@ -71,10 +71,11 @@ export function currentDateInKorea(now = new Date()): string {
 export function isAtLeastMinimumAge(
   birthDate: string,
   onDate = currentDateInKorea(),
+  minimumAge = MINIMUM_MEMBER_AGE,
 ): boolean {
   return (
     isValidDateOnly(birthDate) &&
-    ageOnDate(birthDate, onDate) >= MINIMUM_MEMBER_AGE
+    ageOnDate(birthDate, onDate) >= minimumAge
   );
 }
 

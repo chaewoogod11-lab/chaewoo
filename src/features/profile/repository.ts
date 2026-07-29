@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db/client";
+import { getProductConfig } from "@/config/product";
 import {
   adminNote,
   auditEvent,
@@ -188,7 +189,8 @@ async function calculateCompletion(
       ),
     );
   const completedSteps =
-    sections.length + (photos.length === 3 ? 1 : 0);
+    sections.length +
+    (photos.length === getProductConfig().profile.requiredPhotoCount ? 1 : 0);
 
   return Math.floor((completedSteps / 7) * 100);
 }
@@ -203,6 +205,33 @@ export async function saveOwnProfileSection<
   const payload = profileSectionSchemas[section].parse(
     untrustedPayload,
   ) as ProfileSectionPayloads[Section];
+  if (section === "basic") {
+    const basic = payload as ProfileSectionPayloads["basic"];
+    const profileConfig = getProductConfig().profile;
+    if (!profileConfig.relationshipGoals.includes(basic.relationshipGoal)) {
+      throw new Error("PROFILE_RELATIONSHIP_GOAL_NOT_CONFIGURED");
+    }
+    if (
+      !profileConfig.activityRegions.some(
+        (region) =>
+          basic.region === region || basic.region.startsWith(`${region} `),
+      )
+    ) {
+      throw new Error("PROFILE_ACTIVITY_REGION_NOT_CONFIGURED");
+    }
+  }
+  if (section === "introduction") {
+    const introduction = String(
+      (payload as ProfileSectionPayloads["introduction"]).introduction,
+    ).trim();
+    const limits = getProductConfig().profile.introductionLength;
+    if (
+      introduction.length < limits.min ||
+      introduction.length > limits.max
+    ) {
+      throw new Error("PROFILE_INTRODUCTION_LENGTH_INVALID");
+    }
+  }
 
   await getOrCreateMemberProfile(userId);
   await db.transaction(async (tx) => {
@@ -307,10 +336,16 @@ export async function prepareOwnPhotoUpload(userId: string) {
       )
       .orderBy(asc(profilePhoto.position));
 
-    if (photos.length >= 3) throw new Error("PHOTO_LIMIT_REACHED");
+    const requiredPhotoCount = getProductConfig().profile.requiredPhotoCount;
+    if (photos.length >= requiredPhotoCount) {
+      throw new Error("PHOTO_LIMIT_REACHED");
+    }
 
     const usedPositions = new Set(photos.map((photo) => photo.position));
-    const position = [1, 2, 3].find((candidate) => !usedPositions.has(candidate));
+    const position = Array.from(
+      { length: requiredPhotoCount },
+      (_, index) => index + 1,
+    ).find((candidate) => !usedPositions.has(candidate));
     if (!position) throw new Error("PHOTO_LIMIT_REACHED");
 
     return { profile, revision, position };
@@ -349,7 +384,7 @@ export async function createOwnPhotoRecord(input: {
         ),
       );
     if (
-      activePhotos.length >= 3 ||
+      activePhotos.length >= getProductConfig().profile.requiredPhotoCount ||
       activePhotos.some((photo) => photo.position === input.position)
     ) {
       throw new Error("PHOTO_LIMIT_REACHED");
@@ -496,7 +531,11 @@ export async function reorderOwnPhotos(
   userId: string,
   orderedPhotoIds: string[],
 ): Promise<void> {
-  if (orderedPhotoIds.length !== 3 || new Set(orderedPhotoIds).size !== 3) {
+  const requiredPhotoCount = getProductConfig().profile.requiredPhotoCount;
+  if (
+    orderedPhotoIds.length !== requiredPhotoCount ||
+    new Set(orderedPhotoIds).size !== requiredPhotoCount
+  ) {
     throw new Error("PHOTO_ORDER_INVALID");
   }
 
@@ -519,7 +558,10 @@ export async function reorderOwnPhotos(
         ),
       );
 
-    if (rows.length !== 3 || rows.some((row) => row.ownerUserId !== userId)) {
+    if (
+      rows.length !== requiredPhotoCount ||
+      rows.some((row) => row.ownerUserId !== userId)
+    ) {
       throw new Error("PROFILE_FORBIDDEN");
     }
     if (!canEditProfile(rows[0]!.status as ProfileStatus)) {
@@ -587,11 +629,21 @@ export async function submitOwnProfile(userId: string): Promise<void> {
     const sectionPayloads = Object.fromEntries(
       sectionRows.map((section) => [section.section, section.payload]),
     );
-    const readiness = validateSubmissionReadiness({
-      birthDate: accountRow.birthDate,
-      sectionPayloads,
-      photoCount: photoRows.length,
-    });
+    const profileConfig = getProductConfig().profile;
+    const readiness = validateSubmissionReadiness(
+      {
+        birthDate: accountRow.birthDate,
+        sectionPayloads,
+        photoCount: photoRows.length,
+      },
+      undefined,
+      {
+        requiredPhotoCount: profileConfig.requiredPhotoCount,
+        minimumMemberAge: profileConfig.minimumMemberAge,
+        introductionMinLength: profileConfig.introductionLength.min,
+        introductionMaxLength: profileConfig.introductionLength.max,
+      },
+    );
     if (!readiness.ready) {
       throw new Error(`PROFILE_INCOMPLETE:${readiness.reasons.join(",")}`);
     }
@@ -762,8 +814,8 @@ export async function recordStaffReview(input: {
   decision: "under_review" | "approved" | "changes_requested" | "rejected";
   memberMessage: string;
   internalReason: string;
-}): Promise<void> {
-  await db.transaction(async (tx) => {
+}): Promise<{ profileUserId: string; nextStatus: ProfileStatus }> {
+  return db.transaction(async (tx) => {
     const profile = await tx.query.memberProfile.findFirst({
       where: eq(memberProfile.id, input.profileId),
     });
@@ -832,12 +884,18 @@ export async function recordStaffReview(input: {
           eventType: "profile_changes_requested",
           dedupeKey,
           payload: { profileId: profile.id },
-          status: getMatchingConfig().PROPOSAL_EXTERNAL_NOTIFICATIONS_ENABLED
-            ? "pending"
-            : "disabled",
+          status:
+            getMatchingConfig().PROPOSAL_EXTERNAL_NOTIFICATIONS_ENABLED &&
+            getMatchingConfig().EXTERNAL_NOTIFICATIONS_ENABLED
+              ? "pending"
+              : "disabled",
         })
         .onConflictDoNothing({ target: notificationOutbox.dedupeKey });
     }
+    return {
+      profileUserId: profile.userId,
+      nextStatus: plan.nextStatus,
+    };
   });
 }
 

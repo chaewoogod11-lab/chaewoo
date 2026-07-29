@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { getProductConfig } from "@/config/product";
 import { requireRole } from "@/features/auth/guard";
 import { requestDeletionAction } from "@/features/lifecycle/actions";
 import { getOwnDeletionRequest } from "@/features/lifecycle/repository";
@@ -8,6 +9,7 @@ export const metadata: Metadata = { title: "계정 삭제 요청" };
 
 export default async function DeleteAccountPage() {
   const session = await requireRole(["member"]);
+  const enabled = getProductConfig().features.accountDeletion;
   const existing = await getOwnDeletionRequest(session.user.id);
   return (
     <section className="dashboard">
@@ -22,7 +24,12 @@ export default async function DeleteAccountPage() {
           보존됩니다.
         </p>
       </div>
-      {existing &&
+      {!enabled ? (
+        <div className="form-message" role="status">
+          온라인 계정 삭제 요청은 현재 운영 준비 중입니다. 지원 요청을 통해
+          삭제 절차를 문의해주세요.
+        </div>
+      ) : existing &&
       ["requested", "scheduled", "anonymized"].includes(existing.status) ? (
         <article className="settings-card">
           <h2>현재 상태: {existing.status}</h2>

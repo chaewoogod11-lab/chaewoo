@@ -1,17 +1,11 @@
 import { z } from "zod";
 
-export const COMPATIBILITY_WEIGHTS = {
-  preferredAge: 10,
-  region: 10,
-  lifestyle: 15,
-  contactAndAffection: 15,
-  relationshipPace: 10,
-  conflictResolution: 10,
-  independence: 10,
-  smokingAndDrinking: 5,
-  sharedInterests: 5,
-  desiredTraits: 10,
-} as const satisfies Record<string, number>;
+import {
+  BASE_SOFT_WEIGHTS,
+  buildSoftWeights,
+} from "@/config/product-policy";
+
+export const COMPATIBILITY_WEIGHTS = BASE_SOFT_WEIGHTS;
 
 const totalWeight = Object.values(COMPATIBILITY_WEIGHTS).reduce(
   (sum, value) => sum + value,
@@ -33,6 +27,16 @@ const matchingConfigSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
+  EXTERNAL_NOTIFICATIONS_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  MATCHING_SHARED_INTEREST_WEIGHT: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(15)
+    .default(5),
 });
 
 export type MatchingConfig = z.output<typeof matchingConfigSchema>;
@@ -53,4 +57,10 @@ export function parseMatchingConfig(
 
 export function getMatchingConfig(): MatchingConfig {
   return parseMatchingConfig(process.env);
+}
+
+export function getCompatibilityWeights() {
+  return buildSoftWeights(
+    getMatchingConfig().MATCHING_SHARED_INTEREST_WEIGHT,
+  );
 }

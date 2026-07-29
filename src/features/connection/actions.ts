@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireRole } from "@/features/auth/guard";
+import { recordAnalyticsEventSafely } from "@/features/analytics/repository";
 
 import {
   addConnectionNote,
@@ -47,6 +48,12 @@ export async function grantContactConsentAction(formData: FormData) {
     actorUserId: session.user.id,
     proposalId,
   });
+  await recordAnalyticsEventSafely({
+    eventName: "contact_consent_completed",
+    userId: session.user.id,
+    route: `/introductions/${proposalId}/consent`,
+    properties: { proposalId },
+  });
   redirect(`/introductions/${proposalId}/connection?result=consented`);
 }
 
@@ -73,12 +80,22 @@ export async function initiatePaymentAction(
   const proposalId = proposalIdSchema.safeParse(proposalIdValue);
   if (!proposalId.success) return { ok: false, error: "INVALID_REQUEST" };
   try {
+    const payment = await initiateOwnPayment({
+      actorUserId: session.user.id,
+      proposalId: proposalId.data,
+    });
+    await recordAnalyticsEventSafely({
+      eventName: "payment_initiated",
+      userId: session.user.id,
+      route: `/introductions/${proposalId.data}/payment`,
+      properties: {
+        proposalId: proposalId.data,
+        provider: payment.provider,
+      },
+    });
     return {
       ok: true,
-      payment: await initiateOwnPayment({
-        actorUserId: session.user.id,
-        proposalId: proposalId.data,
-      }),
+      payment,
     };
   } catch (error) {
     const code =
@@ -114,6 +131,23 @@ export async function completeFakePaymentAction(input: {
   }
   if ("outcome" in result) {
     return { ok: false, outcome: result.outcome };
+  }
+  await recordAnalyticsEventSafely({
+    eventName: "own_payment_verified",
+    userId: session.user.id,
+    route: `/introductions/${parsed.proposalId}/payment`,
+    properties: { proposalId: parsed.proposalId, provider: "fake" },
+  });
+  if (
+    result.connectionStatus === "fully_paid" ||
+    result.connectionStatus === "contact_revealed"
+  ) {
+    await recordAnalyticsEventSafely({
+      eventName: "connection_completed",
+      userId: session.user.id,
+      route: `/introductions/${parsed.proposalId}/connection`,
+      properties: { proposalId: parsed.proposalId },
+    });
   }
   return { ok: true, outcome: result.connectionStatus };
 }

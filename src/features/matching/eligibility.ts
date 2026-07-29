@@ -1,4 +1,5 @@
 import { ageOnDate, currentDateInKorea } from "@/features/auth/validation";
+import { RELATIONSHIP_GOAL_COMPATIBILITY } from "@/config/product-policy";
 
 import type {
   EligibilityReason,
@@ -54,18 +55,6 @@ function religionMatches(
   }
   return normalized.includes(actualReligion.trim().toLowerCase());
 }
-
-const compatibleRelationshipGoals = {
-  serious: new Set(["serious", "slow_serious", "not_casual", "marriage_minded"]),
-  slow_serious: new Set([
-    "serious",
-    "slow_serious",
-    "not_casual",
-    "marriage_minded",
-  ]),
-  not_casual: new Set(["serious", "slow_serious", "not_casual"]),
-  marriage_minded: new Set(["serious", "slow_serious", "marriage_minded"]),
-} as const;
 
 export function evaluatePairEligibility(
   a: MatchingProfile,
@@ -161,12 +150,12 @@ export function evaluatePairEligibility(
     reasons.push("LONG_DISTANCE_MISMATCH");
   }
   if (
-    !compatibleRelationshipGoals[a.sections.basic.relationshipGoal].has(
-      b.sections.basic.relationshipGoal,
-    ) ||
-    !compatibleRelationshipGoals[b.sections.basic.relationshipGoal].has(
-      a.sections.basic.relationshipGoal,
-    )
+    !RELATIONSHIP_GOAL_COMPATIBILITY[
+      a.sections.basic.relationshipGoal
+    ].includes(b.sections.basic.relationshipGoal) ||
+    !RELATIONSHIP_GOAL_COMPATIBILITY[
+      b.sections.basic.relationshipGoal
+    ].includes(a.sections.basic.relationshipGoal)
   ) {
     reasons.push("RELATIONSHIP_GOAL_MISMATCH");
   }

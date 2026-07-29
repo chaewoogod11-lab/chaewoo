@@ -25,6 +25,11 @@ describe("connection payment configuration", () => {
     const config = buildConnectionConfig(
       parseServerEnv({
         ...base,
+        APP_ENV: "development",
+        DATABASE_URL:
+          "postgresql://postgres:postgres@localhost:5432/matchmaking_demo",
+        DEMO_MODE_ENABLED: "true",
+        DEMO_DATABASE_NAME: "matchmaking_demo",
         PAYMENT_FAKE_PROVIDER_ENABLED: "true",
       }),
     );
@@ -42,6 +47,7 @@ describe("connection payment configuration", () => {
         parseServerEnv({
           ...base,
           PAYMENT_PROVIDER: "toss",
+          TOSS_PAYMENTS_ENABLED: "true",
           TOSS_CLIENT_KEY: "test_client",
         }),
       ),

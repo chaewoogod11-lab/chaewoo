@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { requireRole } from "@/features/auth/guard";
+import { requireEnabledFeature } from "@/config/product";
 
 import {
   requestOwnDataExport,
@@ -19,6 +20,7 @@ function stringValue(formData: FormData, key: string): string {
 }
 
 export async function requestDeletionAction(formData: FormData) {
+  requireEnabledFeature("accountDeletion");
   const session = await requireRole(["member"]);
   const parsed = deletionRequestSchema.parse({
     reason: stringValue(formData, "reason") || undefined,
@@ -32,6 +34,7 @@ export async function requestDeletionAction(formData: FormData) {
 }
 
 export async function requestDataExportAction(formData: FormData) {
+  requireEnabledFeature("dataExport");
   const session = await requireRole(["member"]);
   exportRequestSchema.parse({
     confirmation: stringValue(formData, "confirmation"),

@@ -18,14 +18,18 @@ export type ConnectionConfig = {
 export function buildConnectionConfig(env: ServerEnv): ConnectionConfig {
   if (
     env.PAYMENT_PROVIDER === "fake" &&
-    (env.NODE_ENV === "production" || !env.PAYMENT_FAKE_PROVIDER_ENABLED)
+    (env.NODE_ENV === "production" ||
+      !env.PAYMENT_FAKE_PROVIDER_ENABLED ||
+      (env.NODE_ENV !== "test" && !env.DEMO_MODE_ENABLED))
   ) {
     throw new Error("FAKE_PAYMENT_PROVIDER_DISABLED");
   }
 
   if (
     env.PAYMENT_PROVIDER === "toss" &&
-    (!env.TOSS_CLIENT_KEY || !env.TOSS_SECRET_KEY)
+    (!env.TOSS_PAYMENTS_ENABLED ||
+      !env.TOSS_CLIENT_KEY ||
+      !env.TOSS_SECRET_KEY)
   ) {
     throw new Error("TOSS_PAYMENT_CONFIGURATION_MISSING");
   }

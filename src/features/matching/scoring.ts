@@ -1,6 +1,6 @@
 import { ageOnDate, currentDateInKorea } from "@/features/auth/validation";
 
-import { COMPATIBILITY_WEIGHTS } from "./config";
+import { getCompatibilityWeights } from "./config";
 import { evaluatePairEligibility } from "./eligibility";
 import type {
   CompatibilityResult,
@@ -140,7 +140,7 @@ function directional(
     desiredTraits: desiredTraitFit(owner, candidate),
   };
   const total = clamp(
-    Object.entries(COMPATIBILITY_WEIGHTS).reduce(
+    Object.entries(getCompatibilityWeights()).reduce(
       (sum, [key, weight]) =>
         sum + factors[key as keyof typeof factors] * (weight / 100),
       0,

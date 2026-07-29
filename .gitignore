@@ -29,3 +29,9 @@ pnpm-debug.log*
 # development-only private uploads
 /.private-storage
 /.private-storage-*
+/FOUNDER_FEEDBACK.generated.md
+/.demo-artifacts
+/pgdata
+/postgres-data
+/exports
+/evidence

@@ -23,4 +23,21 @@ describe("profile submission boundary", () => {
       ]),
     });
   });
+
+  it("uses the configured photo requirement at the server boundary", () => {
+    const result = validateSubmissionReadiness(
+      {
+        birthDate: "1995-07-29",
+        sectionPayloads: {},
+        photoCount: 2,
+      },
+      "2026-07-29",
+      { requiredPhotoCount: 2 },
+    );
+
+    expect(result).toMatchObject({ ready: false });
+    if (!result.ready) {
+      expect(result.reasons).not.toContain("MISSING_PHOTOS");
+    }
+  });
 });

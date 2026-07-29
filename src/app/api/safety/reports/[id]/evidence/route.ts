@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { getProductConfig } from "@/config/product";
 import { requireApiRole } from "@/features/auth/api-guard";
 import { uploadReportEvidence } from "@/features/safety/repository";
 
@@ -9,6 +10,9 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!getProductConfig().features.safetyEvidenceUpload) {
+    return Response.json({ error: "FEATURE_DISABLED" }, { status: 404 });
+  }
   const auth = await requireApiRole(["member"]);
   if (auth.response) return auth.response;
   const reportId = z.string().uuid().safeParse((await context.params).id);

@@ -17,6 +17,12 @@ function assertSnapshotSafe(snapshot: LimitedIntroductionSnapshot): void {
 export function buildLimitedSnapshot(
   subject: MatchingProfile,
   age: number,
+  disclosure: {
+    occupation?: boolean;
+    religion?: boolean;
+    height?: boolean;
+    military?: boolean;
+  } = { occupation: true },
 ): LimitedIntroductionSnapshot {
   const { basic, lifestyle, personality, relationship, introduction } =
     subject.sections;
@@ -24,7 +30,14 @@ export function buildLimitedSnapshot(
     displayName: basic.nickname,
     age,
     activityRegion: generalRegion(basic.region),
-    occupationDisplay: `${basic.occupationOrSchool} · ${basic.field}`,
+    ...(disclosure.occupation
+      ? {
+          occupationDisplay: `${basic.occupationOrSchool} · ${basic.field}`,
+        }
+      : {}),
+    ...(disclosure.religion ? { religion: basic.religion } : {}),
+    ...(disclosure.height ? { heightCm: basic.heightCm } : {}),
+    ...(disclosure.military ? { military: basic.military } : {}),
     introduction: introduction.introduction,
     lifestyleHighlights: [
       lifestyle.weekendStyle,

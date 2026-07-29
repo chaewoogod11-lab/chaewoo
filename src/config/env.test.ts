@@ -23,6 +23,7 @@ describe("server environment security", () => {
       parseServerEnv({
         ...validDevelopmentEnv,
         NODE_ENV: "production",
+        APP_ENV: "production",
       }),
     ).toThrow("HTTPS");
   });
@@ -32,6 +33,7 @@ describe("server environment security", () => {
       parseServerEnv({
         ...validDevelopmentEnv,
         NODE_ENV: "production",
+        APP_ENV: "production",
         BETTER_AUTH_URL: "https://localhost:3000",
         BETTER_AUTH_TRUSTED_ORIGINS: "https://localhost:3000",
         SMS_WEBHOOK_URL: "https://sms.example.com/messages",
@@ -59,6 +61,7 @@ describe("server environment security", () => {
       parseServerEnv({
         ...validDevelopmentEnv,
         NODE_ENV: "production",
+        APP_ENV: "production",
         BETTER_AUTH_URL: "https://app.example.com",
         BETTER_AUTH_TRUSTED_ORIGINS: "https://app.example.com",
         SMS_WEBHOOK_URL: "https://sms.example.com/messages",
@@ -72,10 +75,12 @@ describe("server environment security", () => {
       parseServerEnv({
         ...validDevelopmentEnv,
         NODE_ENV: "production",
+        APP_ENV: "production",
         BETTER_AUTH_URL: "https://app.example.com",
         BETTER_AUTH_TRUSTED_ORIGINS: "https://app.example.com",
         SMS_WEBHOOK_URL: "https://sms.example.com/messages",
         PAYMENT_PROVIDER: "toss",
+        TOSS_PAYMENTS_ENABLED: "true",
       }),
     ).toThrow("production payment configuration");
   });

@@ -5,9 +5,19 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import { authClient } from "@/features/auth/client";
-import { registrationSchema } from "@/features/auth/validation";
+import { recordPublicAnalyticsAction } from "@/features/analytics/actions";
+import {
+  isAtLeastMinimumAge,
+  registrationSchema,
+} from "@/features/auth/validation";
 
-export function SignupForm() {
+export function SignupForm({
+  minimumAge,
+  activityRegions,
+}: {
+  minimumAge: number;
+  activityRegions: readonly string[];
+}) {
   const router = useRouter();
   const [message, setMessage] = useState<string>();
   const [isPending, setIsPending] = useState(false);
@@ -42,9 +52,28 @@ export function SignupForm() {
       return;
     }
 
+    if (!isAtLeastMinimumAge(parsed.data.birthDate, undefined, minimumAge)) {
+      setMessage(`만 ${minimumAge}세 이상만 가입할 수 있습니다.`);
+      return;
+    }
+    if (
+      !activityRegions.some(
+        (region) =>
+          parsed.data.activityRegion === region ||
+          parsed.data.activityRegion.startsWith(`${region} `),
+      )
+    ) {
+      setMessage(`현재 운영 지역(${activityRegions.join(", ")})을 입력해주세요.`);
+      return;
+    }
+
     setIsPending(true);
 
     try {
+      void recordPublicAnalyticsAction({
+        eventName: "signup_started",
+        placement: "signup_form",
+      });
       const { error } = await authClient.signUp.email(parsed.data);
 
       if (error) {
@@ -56,6 +85,10 @@ export function SignupForm() {
         return;
       }
 
+      void recordPublicAnalyticsAction({
+        eventName: "signup_completed",
+        placement: "signup_form",
+      });
       const otpResult = await authClient.phoneNumber.sendOtp({
         phoneNumber: parsed.data.phoneNumber,
       });
@@ -157,6 +190,7 @@ export function SignupForm() {
             placeholder="예: 서울 마포구"
             required
           />
+          <small>현재 운영 지역: {activityRegions.join(", ")}</small>
         </label>
         <label className="field">
           <span>학교 또는 직장</span>
@@ -171,7 +205,7 @@ export function SignupForm() {
       <div className="consent-group">
         <label className="checkbox-field">
           <input name="adultConfirmed" required type="checkbox" />
-          <span>만 19세 이상임을 확인합니다.</span>
+          <span>만 {minimumAge}세 이상임을 확인합니다.</span>
         </label>
         <label className="checkbox-field">
           <input name="termsAccepted" required type="checkbox" />

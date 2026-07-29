@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { getProductConfig } from "@/config/product";
 import { requireRole } from "@/features/auth/guard";
 import { submitProfileAction } from "@/features/profile/actions";
 import { PROFILE_SECTIONS } from "@/features/profile/constants";
@@ -20,10 +21,11 @@ const labels = {
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const session = await requireRole(["member"]);
   const workspace = await getOwnProfileWorkspace(session.user.id);
+  const requiredPhotoCount = getProductConfig().profile.requiredPhotoCount;
   const revision = workspace.revisions[0];
   const completeSections = new Set(revision?.sections.map((section) => section.section));
   const allSectionsComplete = PROFILE_SECTIONS.every((section) => completeSections.has(section));
-  const photosComplete = workspace.photos.length === 3;
+  const photosComplete = workspace.photos.length === requiredPhotoCount;
   const canSubmit = allSectionsComplete && photosComplete && workspace.status === "draft";
   const { error } = await searchParams;
 
@@ -47,7 +49,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         ))}
         <article className="review-item">
           <span className={photosComplete ? "check-complete" : "check-missing"}>
-            {workspace.photos.length}/3장
+            {workspace.photos.length}/{requiredPhotoCount}장
           </span>
           <h2>프로필 사진</h2>
           <Link href="/onboarding/photos">확인·수정</Link>

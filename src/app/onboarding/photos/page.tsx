@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { OnboardingStep } from "@/components/profile/onboarding-ui";
 import { PhotoManager } from "@/components/profile/photo-manager";
+import { getProductConfig } from "@/config/product";
 import { requireRole } from "@/features/auth/guard";
 import { getOwnProfileWorkspace } from "@/features/profile/repository";
 
@@ -11,10 +12,11 @@ export const metadata: Metadata = { title: "프로필 사진" };
 export default async function PhotosPage() {
   const session = await requireRole(["member"]);
   const profile = await getOwnProfileWorkspace(session.user.id);
+  const requiredPhotoCount = getProductConfig().profile.requiredPhotoCount;
 
   return (
     <OnboardingStep
-      description="최근 1년 이내의 자연스러운 사진을 정확히 3장 등록해주세요."
+      description={`최근 1년 이내의 자연스러운 사진을 정확히 ${requiredPhotoCount}장 등록해주세요.`}
       step={2}
       title="자연스러운 모습을 보여주세요"
     >
@@ -32,15 +34,16 @@ export default async function PhotosPage() {
             id: photo.id,
             position: photo.position,
           }))}
+          requiredPhotoCount={requiredPhotoCount}
         />
         <div className="form-actions step-actions">
           <Link className="button button-secondary" href="/onboarding/basic">
             이전
           </Link>
           <Link
-            aria-disabled={profile.photos.length !== 3}
-            className={`button button-primary ${profile.photos.length !== 3 ? "is-disabled" : ""}`}
-            href={profile.photos.length === 3 ? "/onboarding/lifestyle" : "/onboarding/photos"}
+            aria-disabled={profile.photos.length !== requiredPhotoCount}
+            className={`button button-primary ${profile.photos.length !== requiredPhotoCount ? "is-disabled" : ""}`}
+            href={profile.photos.length === requiredPhotoCount ? "/onboarding/lifestyle" : "/onboarding/photos"}
           >
             저장하고 계속하기
           </Link>

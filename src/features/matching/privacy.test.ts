@@ -17,12 +17,34 @@ describe("member proposal privacy", () => {
     const serialized = JSON.stringify(snapshot);
 
     expect(snapshot.displayName).toBe(profile.sections.basic.nickname);
+    expect(snapshot.occupationDisplay).toBeDefined();
+    expect(snapshot.religion).toBeUndefined();
+    expect(snapshot.heightCm).toBeUndefined();
+    expect(snapshot.military).toBeUndefined();
     expect(serialized).not.toContain(profile.userId);
     expect(serialized).not.toContain(profile.profileId);
     expect(serialized).not.toContain("phone");
     expect(serialized).not.toContain("email");
     profile.sections.basic.nickname = "수정된이름";
     expect(snapshot.displayName).not.toBe("수정된이름");
+  });
+
+  it("discloses optional fields only when product policy enables them", () => {
+    const profile = matchingProfile({
+      profileId: "profile-for-disclosure-test",
+      userId: "user-for-disclosure-test",
+    });
+    const snapshot = buildLimitedSnapshot(profile, 31, {
+      occupation: false,
+      religion: true,
+      height: true,
+      military: true,
+    });
+
+    expect(snapshot.occupationDisplay).toBeUndefined();
+    expect(snapshot.religion).toBe(profile.sections.basic.religion);
+    expect(snapshot.heightCm).toBe(profile.sections.basic.heightCm);
+    expect(snapshot.military).toBe(profile.sections.basic.military);
   });
 
   it.each([
