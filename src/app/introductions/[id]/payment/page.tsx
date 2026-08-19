@@ -42,7 +42,7 @@ export default async function IntroductionPaymentPage({
   const product = getProductConfig();
 
   return (
-    <main className="result-shell">
+    <section className="result-shell">
       <article className="result-card">
         <p className="eyebrow">소개 연결 결제</p>
         <h1>회원님의 결제를 확인해주세요.</h1>
@@ -116,6 +116,6 @@ export default async function IntroductionPaymentPage({
           연결 상태로 돌아가기
         </Link>
       </article>
-    </main>
+    </section>
   );
 }

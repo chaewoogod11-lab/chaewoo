@@ -28,7 +28,7 @@ export default async function ContactConsentPage({
   if (!connection || connection.stage !== "consent_required") notFound();
 
   return (
-    <main className="result-shell">
+    <section className="result-shell">
       <article className="result-card">
         <p className="eyebrow">연락처 공유 동의</p>
         <h1>어떤 정보를 공유할지 먼저 확인해주세요.</h1>
@@ -67,6 +67,6 @@ export default async function ContactConsentPage({
           </div>
         </form>
       </article>
-    </main>
+    </section>
   );
 }

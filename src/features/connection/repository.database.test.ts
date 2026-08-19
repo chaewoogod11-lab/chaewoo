@@ -10,6 +10,7 @@ describe.skipIf(!runDatabaseTests)(
       const { db } = await import("@/db/client");
       const {
         contactAccessLedger,
+        introductionConnection,
         paymentAttempt,
         paymentEvent,
         paymentObligation,
@@ -37,6 +38,22 @@ describe.skipIf(!runDatabaseTests)(
       if (!memberI || !memberJ || !memberA) {
         throw new Error("PHASE4_DATABASE_TEST_SEED_REQUIRED");
       }
+
+      // The development seed intentionally uses a fixed historical clock so its
+      // scenarios remain deterministic. Refresh only this isolated test
+      // obligation deadline so the concurrency test does not expire as the real
+      // calendar advances.
+      const testPaymentDeadline = new Date(Date.now() + 60 * 60 * 1000);
+      await db.transaction(async (tx) => {
+        await tx
+          .update(introductionConnection)
+          .set({ paymentDeadline: testPaymentDeadline })
+          .where(eq(introductionConnection.proposalId, proposalId));
+        await tx
+          .update(paymentObligation)
+          .set({ paymentDeadline: testPaymentDeadline })
+          .where(eq(paymentObligation.proposalId, proposalId));
+      });
 
       const ownView = await getOwnConnectionByProposal(memberI.id, proposalId);
       expect(ownView).not.toBeNull();

@@ -41,7 +41,7 @@ export default async function ContactRevealPage({
   }
 
   return (
-    <main className="result-shell">
+    <section className="result-shell">
       <article className="result-card">
         <p className="eyebrow">연락처 연결 완료</p>
         <h1>{contact.displayName}님의 동의된 연락처</h1>
@@ -77,6 +77,6 @@ export default async function ContactRevealPage({
           받은 소개로 돌아가기
         </Link>
       </article>
-    </main>
+    </section>
   );
 }

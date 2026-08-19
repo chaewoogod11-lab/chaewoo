@@ -38,12 +38,12 @@ export default async function IntroductionDetailPage({
   });
   if (proposal.status !== "sent" || proposal.ownResponse !== "pending") {
     return (
-      <main className="introductions-shell">
+      <section className="introductions-shell">
         <p className="eyebrow">소개 상태</p>
         <h1>회원님의 결정이 반영되어 있습니다</h1>
         <p className="lead">현재 결과를 안전하게 확인할 수 있습니다.</p>
         <a className="button button-primary" href={`/introductions/${proposal.id}/result`}>결과 확인</a>
-      </main>
+      </section>
     );
   }
   const expires = createProposalPhotoExpiry(
@@ -59,7 +59,7 @@ export default async function IntroductionDetailPage({
   });
 
   return (
-    <main className="introductions-shell">
+    <section className="introductions-shell">
       <MemberSnapshot photoUrls={photoUrls} reason={proposal.reason} snapshot={proposal.snapshot} />
       <section className="decision-panel">
         <div>
@@ -79,6 +79,6 @@ export default async function IntroductionDetailPage({
         </div>
         <p className="privacy-note">이 화면은 회원님만 볼 수 있습니다. 연락처, 이메일, 정확한 주소는 아직 공개되지 않습니다.</p>
       </section>
-    </main>
+    </section>
   );
 }

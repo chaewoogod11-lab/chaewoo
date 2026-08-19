@@ -41,7 +41,7 @@ export default async function IntroductionResultPage({
   }
 
   return (
-    <main className="result-shell">
+    <section className="result-shell">
       <article className="result-card">
         <p className="eyebrow">소개 결과</p>
         <h1>{title}</h1>
@@ -63,6 +63,6 @@ export default async function IntroductionResultPage({
           </Link>
         )}
       </article>
-    </main>
+    </section>
   );
 }

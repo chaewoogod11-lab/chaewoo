@@ -1,4 +1,32 @@
-# Phase 6 UX and accessibility audit
+# UX and accessibility audit
+
+## Editorial redesign baseline — 2026-08-01
+
+The pre-redesign repository was verified before presentation changes:
+
+- Next.js 16 App Router with React 19 and a single centralized global stylesheet.
+- Server components call existing role guards and repositories directly; forms
+  retain server actions, field names, and validation paths.
+- Public, authentication, seven-step onboarding, member status, introduction,
+  consent, payment, contact, feedback, support, safety, lifecycle, operator,
+  admin, and development-only routes were inventoried.
+- Existing presentation already had warm neutral colors, visible labels, skip
+  navigation, reduced-motion handling, and mobile fallbacks.
+- Repeated cards, similar-weight dashboard panels, a short feature-grid landing
+  narrative, limited typographic hierarchy, and a visually undifferentiated
+  operator shell were the main design issues.
+- `pnpm check`, `pnpm db:check`, and the Phase 5 database test passed before the
+  redesign. The Phase 4 database test reached PostgreSQL but its fixed-date seed
+  obligation had expired, producing `PAYMENT_NOT_AVAILABLE`. The test fixture now
+  refreshes only its isolated payment deadline before exercising concurrency, so
+  the deterministic seed and application policy remain unchanged over time.
+
+The redesign remains presentation-only. It does not change authentication,
+database schema, migrations, API contracts, server actions, permissions,
+payment/refund logic, matching decisions, contact release, notifications,
+safety operations, data lifecycle, queues, or audit behavior.
+
+## Phase 6 baseline
 
 Audit date: 2026-07-29. Scope: public, member, operator/admin and development
 review surfaces.

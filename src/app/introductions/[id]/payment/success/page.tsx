@@ -49,7 +49,7 @@ export default async function PaymentSuccessPage({
   }
 
   return (
-    <main className="result-shell">
+    <section className="result-shell">
       <article className="result-card">
         <p className="eyebrow">결제 확인</p>
         <h1>
@@ -69,6 +69,6 @@ export default async function PaymentSuccessPage({
           연결 상태 확인
         </Link>
       </article>
-    </main>
+    </section>
   );
 }

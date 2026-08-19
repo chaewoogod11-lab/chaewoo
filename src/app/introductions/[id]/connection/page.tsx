@@ -74,7 +74,7 @@ export default async function IntroductionConnectionPage({
   const copy = stageCopy(connection.stage);
 
   return (
-    <main className="result-shell">
+    <section className="result-shell">
       <article className="result-card">
         <p className="eyebrow">소개 연결</p>
         <h1>두 분 모두 소개를 원하셨어요.</h1>
@@ -133,6 +133,6 @@ export default async function IntroductionConnectionPage({
           </form>
         ) : null}
       </article>
-    </main>
+    </section>
   );
 }

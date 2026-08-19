@@ -33,7 +33,7 @@ export default async function IntroductionsPage() {
   await expireDueProposals();
   const proposals = await listOwnProposals(session.user.id);
   return (
-    <main className="introductions-shell">
+    <section className="introductions-shell">
       <header className="step-heading">
         <p className="eyebrow">받은 소개</p>
         <h1>천천히 살펴보고 결정해주세요</h1>
@@ -52,7 +52,6 @@ export default async function IntroductionsPage() {
         {proposals.length === 0 ? <div className="empty-state"><p>아직 도착한 소개가 없습니다.</p><span>소개할 이유가 충분한 분을 찾으면 알려드릴게요.</span></div> : null}
       </div>
       <Link className="button button-secondary" href="/dashboard">대시보드로 돌아가기</Link>
-    </main>
+    </section>
   );
 }
-

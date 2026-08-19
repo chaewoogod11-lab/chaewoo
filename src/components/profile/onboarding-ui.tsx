@@ -20,7 +20,7 @@ export function OnboardingStep({
     <section className="onboarding-shell">
       <div className="onboarding-progress">
         <div>
-          <span>프로필 작성 {step}/7</span>
+          <span>Private profile · {step}/7</span>
           <strong>{Math.round((step / 7) * 100)}%</strong>
         </div>
         <progress
@@ -41,6 +41,7 @@ export function OnboardingStep({
         <p className="eyebrow">{ONBOARDING_STEPS[step - 1]?.label}</p>
         <h1>{title}</h1>
         <p>{description}</p>
+        <span className="save-assurance">단계마다 저장되어 나중에 이어 쓸 수 있습니다.</span>
       </header>
       {error ? (
         <p aria-live="polite" className="form-message">

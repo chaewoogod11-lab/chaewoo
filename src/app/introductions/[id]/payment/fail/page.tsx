@@ -34,7 +34,7 @@ export default async function PaymentFailPage({
   }
 
   return (
-    <main className="result-shell">
+    <section className="result-shell">
       <article className="result-card">
         <p className="eyebrow">결제 미완료</p>
         <h1>결제가 완료되지 않았습니다.</h1>
@@ -49,6 +49,6 @@ export default async function PaymentFailPage({
           결제 화면으로 돌아가기
         </Link>
       </article>
-    </main>
+    </section>
   );
 }

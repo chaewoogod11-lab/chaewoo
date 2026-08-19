@@ -4,6 +4,25 @@
 
 Phase 1 provides secure authentication. Phase 2 adds private profile onboarding and review. Phase 3 adds operator-curated candidate comparison and immutable, private bilateral introductions. Phase 4 adds proposal-specific contact consent, separate participant payments, automatic refund handling, and contact release only after both payments are verified. Member browsing, chat, subscriptions, and swipe UI remain absent.
 
+## Visual system
+
+The interface uses an editorial, privacy-first design system built around warm
+neutral surfaces, restrained crimson actions, strong Korean typography, thin
+rules, generous spacing, and art-directed product demonstrations. Marketing,
+member, and operator surfaces share the same tokens while keeping different
+information densities. See [`DESIGN.md`](./DESIGN.md) for tokens, component
+rules, responsive behavior, accessibility requirements, image direction, and
+prohibited patterns.
+
+To review the redesign locally:
+
+```sh
+pnpm dev
+```
+
+Open `http://localhost:3000`. Use `/dev/demo` only with the documented approved
+local demo database and development flags.
+
 ## Local setup
 
 1. Install Node.js 24 and pnpm.
